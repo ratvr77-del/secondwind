@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Get Firefox
+Comment=Download the Firefox browser
+Exec=secondwind-get-app org.mozilla.firefox Firefox
+Icon=firefox
+Terminal=false
+Categories=Network;

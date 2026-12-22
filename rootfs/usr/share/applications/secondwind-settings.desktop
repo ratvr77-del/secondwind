@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Look, updates, devices and power
+Exec=secondwind-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;

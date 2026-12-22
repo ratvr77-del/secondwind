@@ -1,0 +1,7 @@
+// Security fixes install themselves.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Install-Recommends "false";
+#clear Unattended-Upgrade::Allowed-Origins;
+Unattended-Upgrade::Allowed-Origins { "Ubuntu:noble"; "Ubuntu:noble-security"; };
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";

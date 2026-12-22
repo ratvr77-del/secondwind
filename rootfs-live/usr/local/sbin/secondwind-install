@@ -1,0 +1,96 @@
+#!/bin/bash
+# Second Wind installer. Erases ONE whole disk that you choose and installs to it.
+# Tests can preset: SW_DISK SW_USER SW_PASS SW_HOST SW_TZ SW_YES=ERASE
+set -uo pipefail
+T=/mnt/target; LOG=/var/log/secondwind-install.log
+SQ=/run/live/medium/live/filesystem.squashfs
+[ -f "$SQ" ] || SQ=$(find /run/live /lib/live/mount -name filesystem.squashfs 2>/dev/null | head -1)
+hold(){ [ -n "${SW_YES:-}" ] || read -rp "Press Enter to close. " _; }
+die(){ echo; echo "STOPPED: $*"; echo "Details are in $LOG"; umount -R "$T" 2>/dev/null; hold; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
+[ -f "$SQ" ] || die "This only works from the Second Wind USB stick."
+# The disk we are running from must never be offered.
+src=$(findmnt -no SOURCE /run/live/medium 2>/dev/null); self=""
+[ -b "$src" ] && self=$(lsblk -no PKNAME "$src" | head -1); [ -b "$src" ] && self=${self:-$(basename "$src")}
+mapfile -t DISKS < <(lsblk -dnbo NAME,SIZE,TYPE,RO | awk -v s="$self" '$3=="disk"&&$4==0&&$2>=8000000000&&$1!=s&&$1!~/^(zram|loop|fd|ram)/{print $1}')
+describe(){ lsblk -dnPo MODEL,SIZE,TRAN "/dev/$1" | sed -E 's/MODEL="([^"]*)" SIZE="([^"]*)" TRAN="([^"]*)"/\1  \2  (\3)/' | xargs; }
+if [ "${1:-}" = --list ]; then for d in "${DISKS[@]}"; do printf '%s\t%s\n' "$d" "/dev/$d  $(describe "$d")"; done; exit 0; fi
+clear 2>/dev/null || true
+cat <<'B'
+  INSTALL SECOND WIND
+  -------------------
+  This replaces everything on the disk you choose: Windows, photos, files, all of it.
+  Copy anything you want to keep to another drive first.
+
+B
+[ ${#DISKS[@]} -gt 0 ] || die "No disk of 8 GB or more was found."
+if [ -n "${SW_DISK:-}" ]; then DISK=$SW_DISK; else
+  echo "  Disks in this computer:"; i=1
+  for d in "${DISKS[@]}"; do echo "   $i) $(lsblk -dno NAME,SIZE,MODEL,TRAN "/dev/$d" | xargs)"; i=$((i+1)); done
+  echo; read -rp "  Number of the disk to ERASE (or q to quit): " n
+  [[ $n =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le ${#DISKS[@]} ] || { echo "Nothing was changed."; hold; exit 0; }
+  DISK=${DISKS[$((n-1))]}
+fi
+[[ " ${DISKS[*]} " == *" $DISK "* ]] || die "$DISK is not a usable disk."
+U=${SW_USER:-}; while ! [[ $U =~ ^[a-z][a-z0-9_-]{0,30}$ && $U != live && $U != root ]]; do
+  read -rp "  Your user name (small letters, no spaces): " U || die "No user name"; done
+P=${SW_PASS:-}; while [ -z "$P" ]; do read -rsp "  Choose a password: " P; echo; read -rsp "  Same password again: " P2; echo
+  [ "$P" = "$P2" ] || { echo "  They did not match."; P=; }; done
+H=${SW_HOST:-}; [ -n "$H" ] || read -rp "  Name for this computer [secondwind]: " H
+H=${H:-secondwind}; [[ $H =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,40}$ ]] || H=secondwind
+TZ_=${SW_TZ:-}
+if [ -z "$TZ_" ]; then
+  echo "  Time zone: 1) Eastern  2) Central  3) Mountain  4) Pacific  5) UTC  or type one, like Europe/London"
+  read -rp "  Time zone [1]: " z
+  case "$z" in ""|1) TZ_=America/New_York;; 2) TZ_=America/Chicago;; 3) TZ_=America/Denver;; 4) TZ_=America/Los_Angeles;; 5) TZ_=Etc/UTC;; *) TZ_=$z;; esac
+fi
+[ -f "/usr/share/zoneinfo/$TZ_" ] || TZ_=Etc/UTC
+echo; echo "  About to ERASE: $(lsblk -dno NAME,SIZE,MODEL "/dev/$DISK" | xargs)"
+Y=${SW_YES:-}; [ -n "$Y" ] || read -rp "  Type ERASE in capitals to go ahead: " Y
+[ "$Y" = ERASE ] || { echo "Nothing was changed."; hold; exit 0; }
+
+D=/dev/$DISK; p=$D; [[ $DISK =~ [0-9]$ ]] && p=${D}p
+exec 3>&1; step(){ echo "  - $*" >&3; echo "== $*" >>"$LOG"; }
+run(){ "$@" >>"$LOG" 2>&1 || die "'$1' failed."; }
+step "Preparing the disk"
+swapoff -a 2>/dev/null; for m in $(lsblk -nro MOUNTPOINT "$D" | grep .); do umount "$m" 2>/dev/null; done
+run wipefs -af "$D"
+if [ -d /sys/firmware/efi ]; then
+  run parted -s "$D" mklabel gpt mkpart ESP fat32 1MiB 301MiB set 1 esp on mkpart root ext4 301MiB 100%
+  R=${p}2; ESP=${p}1
+else   # classic BIOS: MBR with an active partition, which old HP firmware expects
+  run parted -s "$D" mklabel msdos mkpart primary ext4 1MiB 100% set 1 boot on
+  R=${p}1; ESP=
+fi
+udevadm settle; [ -z "$ESP" ] || run mkfs.vfat -F32 "$ESP"
+run mkfs.ext4 -F -L secondwind "$R"
+mkdir -p "$T"; run mount "$R" "$T"
+step "Copying the system (5 to 20 minutes on an old disk)"
+unsquashfs -f -percentage -d "$T" "$SQ" 2>>"$LOG" | while read -r n; do [[ $n =~ ^[0-9]+$ ]] && echo "PCT $n"; done
+[ "${PIPESTATUS[0]}" = 0 ] || die "Copying the system failed. The USB stick may be damaged."
+step "Setting up your account"
+{ echo "UUID=$(blkid -s UUID -o value "$R") / ext4 defaults,noatime,errors=remount-ro 0 1"
+  [ -z "$ESP" ] || echo "UUID=$(blkid -s UUID -o value "$ESP") /boot/efi vfat umask=0077 0 2"; } > "$T/etc/fstab"
+echo "$H" > "$T/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost\n' "$H" > "$T/etc/hosts"
+ln -sf "/usr/share/zoneinfo/$TZ_" "$T/etc/localtime"; echo "$TZ_" > "$T/etc/timezone"
+if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; run mount "$ESP" "$T/boot/efi"; fi
+for d in dev proc sys run; do run mount --rbind "/$d" "$T/$d"; mount --make-rslave "$T/$d"; done
+run chroot "$T" userdel -r live
+# Remove everything that only belongs on the USB stick.
+while read -r f; do [ -z "$f" ] || rm -f "${T:?}/${f:?}"; done < "$T/usr/share/secondwind/live-files"
+run chroot "$T" useradd -m -s /bin/bash -G sudo,audio,video,plugdev,netdev,lpadmin "$U"
+printf '%s:%s\n' "$U" "$P" | chroot "$T" chpasswd >>"$LOG" 2>&1 || die "Could not set the password."
+run chroot "$T" env DEBIAN_FRONTEND=noninteractive apt-get purge -y live-boot live-boot-initramfs-tools
+step "Making it start on its own"
+if [ -n "$ESP" ]; then 
+  # The signed (Secure Boot) loader always reads its settings from EFI/ubuntu.
+  G="grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=ubuntu"
+  chroot "$T" $G >>"$LOG" 2>&1 || run chroot "$T" $G --no-nvram
+  # Some HP firmware forgets boot entries, so also use the standard fallback place.
+  E="$T/boot/efi/EFI"; mkdir -p "$E/BOOT"
+  [ -f "$E/BOOT/BOOTX64.EFI" ] || { run cp "$E/ubuntu/shimx64.efi" "$E/BOOT/BOOTX64.EFI"; run cp "$E/ubuntu/grubx64.efi" "$E/BOOT/grubx64.efi"; }
+else run chroot "$T" grub-install --target=i386-pc "$D"; fi
+run chroot "$T" update-grub
+sync; umount -R -l "$T"
+echo; echo "  ALL DONE. Shut down, pull out the USB stick, and turn the computer back on."
+echo "  Log in as: $U"; hold

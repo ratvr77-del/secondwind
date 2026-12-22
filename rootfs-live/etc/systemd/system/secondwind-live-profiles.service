@@ -1,0 +1,10 @@
+[Unit]
+Description=Let the browser and Flatpak apps use their sandbox on the USB stick
+ConditionPathExists=/run/live/overlay
+After=local-fs.target
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/sbin/apparmor_parser -r /etc/apparmor.d/epiphany /etc/apparmor.d/flatpak
+[Install]
+WantedBy=multi-user.target

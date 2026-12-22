@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Second Wind session
+Comment=Session setup
+Exec=secondwind-session
+Icon=secondwind
+Terminal=false
+Categories=

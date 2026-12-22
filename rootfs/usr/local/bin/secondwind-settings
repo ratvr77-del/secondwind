@@ -1,0 +1,191 @@
+#!/usr/bin/python3
+"""Second Wind Settings. secondwind-settings [look|updates|devices|power|about]"""
+import gi, os, re, subprocess, sys, threading
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib, Gdk, GdkPixbuf
+
+UPD = "/usr/local/sbin/secondwind-live-update"
+COLORS = [("Teal", "#009688"), ("", "#1a73e8"), ("Purple", "#ab47bc"), ("Pink", "#ec407a"), ("Red", "#f44336"),
+          ("Orange", "#fb8c00"), ("Yellow", "#fbc02d"), ("Green", "#0f9d58"), ("Grey", "#5a6270")]
+CSS = """.nav{background:linear-gradient(#0f5566,#072433)} .nav row{padding:11px 16px;margin:2px 8px;border-radius:10px}
+.nav label{color:#fff;font-size:15px} .nav row:selected{background:rgba(255,255,255,.18)}
+.big{font-size:23px;font-weight:700} .head{font-size:15px;font-weight:700} .dim{opacity:.7}
+.card{background:alpha(currentColor,.06);border-radius:12px;padding:16px}
+button.sw{min-width:30px;min-height:30px;border-radius:18px;padding:0;border:3px solid transparent;box-shadow:none}
+button.sw.on{border-color:@theme_fg_color} button.wall{padding:3px;border-radius:10px;border:3px solid transparent}
+button.wall.on{border-color:@theme_selected_bg_color}
+""" + "".join(f"button.c{i}{{background:{c};}}" for i, (_, c) in enumerate(COLORS))
+
+def run(*a):
+    try: return subprocess.run(a, capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired): return ""
+def spawn(cmd):
+    try: subprocess.Popen(cmd.split(), start_new_session=True)
+    except OSError: pass
+def xf(ch, prop, val=None, t="string"):
+    if val is None: return run("xfconf-query", "-c", ch, "-p", prop)
+    run("xfconf-query", "-c", ch, "-p", prop, "-n", "-t", t, "-s", str(val))
+def cls(w, *c):
+    for x in c: w.get_style_context().add_class(x)
+    return w
+def flag(w, on): (w.get_style_context().add_class if on else w.get_style_context().remove_class)("on")
+def lab(t, *c): return cls(Gtk.Label(label=t, xalign=0, wrap=True, max_width_chars=60), *c)
+def stackup(space, *k):
+    b = Gtk.Box(orientation=1, spacing=space)
+    for w in k: b.pack_start(w, 0, 0, 0)
+    return b
+def card(*k): return cls(stackup(14, *k), "card")
+def row(title, sub, w):
+    b = Gtk.Box(spacing=16); t = stackup(2, lab(title, "head"), *([lab(sub, "dim")] if sub else [])); t.set_valign(3)
+    b.pack_start(t, 1, 1, 0); w.set_valign(3); b.pack_end(w, 0, 0, 0); return b
+def btn(t, f, *c):
+    b = cls(Gtk.Button(label=t), *c); b.set_size_request(110, 40); b.connect("clicked", lambda *_: f()); return b
+def page(title, *k):
+    b = stackup(18, lab(title, "big"), *k); b.set_border_width(28); s = Gtk.ScrolledWindow(hscrollbar_policy=2); s.add(b); return s
+
+class App(Gtk.Window):
+    def __init__(s, start):
+        super().__init__(title="Settings", icon_name="preferences-system"); s.set_default_size(900, 610); s.set_position(1)
+        p = Gtk.CssProvider(); p.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 700)
+        s.connect("destroy", Gtk.main_quit); box = Gtk.Box(); s.add(box)
+        nav = cls(Gtk.ListBox(width_request=220), "nav"); box.pack_start(nav, 0, 0, 0)
+        s.stack = Gtk.Stack(transition_type=1); box.pack_start(s.stack, 1, 1, 0)
+        items = [("look", "Look", "preferences-desktop-theme", s.look), ("updates", "Updates", "system-software-update", s.updates),
+                 ("devices", "Devices", "preferences-desktop-peripherals", s.devices), ("power", "Power and speed", "preferences-system-power", s.power),
+                 ("about", "About", "help-about", s.about)]
+        for k, t, i, f in items:
+            r = Gtk.ListBoxRow(); r.k = k; b = Gtk.Box(spacing=12); b.add(Gtk.Image(icon_name=i, pixel_size=24)); b.add(lab(t))
+            r.add(b); nav.add(r); s.stack.add_named(f(), k)
+        nav.connect("row-selected", lambda _, r: r and s.stack.set_visible_child_name(r.k)); s.show_all(); s.spin.hide()
+        keys = [x[0] for x in items]; nav.select_row(nav.get_row_at_index(keys.index(start) if start in keys else 0)); s.status()
+
+    # ---- look
+    def look(s):
+        name = xf("xsettings", "/Net/ThemeName") or "Orchis-Teal"; s.dark = "Dark" in name; s.col = next((c for c, _ in COLORS if c and c in name), "")
+        sw = Gtk.Switch(active=s.dark); sw.connect("notify::active", lambda w, _: s.theme(dark=w.get_active()))
+        cb = Gtk.Box(spacing=8); s.sw = []
+        for i, (c, _) in enumerate(COLORS):
+            b = cls(Gtk.Button(tooltip_text=c or "Blue"), "sw", f"c{i}"); b.connect("clicked", lambda _, c=c: s.theme(col=c))
+            s.sw.append((b, c)); cb.add(b); flag(b, c == s.col)
+        fl = Gtk.FlowBox(selection_mode=0, max_children_per_line=4, column_spacing=8, row_spacing=8); s.walls = []; d = "/usr/share/backgrounds"
+        cur = next((v for v in (xf("xfce4-desktop", p) for p in s.wallprops()) if v), f"{d}/secondwind.jpg")
+        for f in sorted(os.listdir(d)):
+            if not f.endswith((".jpg", ".png")): continue
+            f = f"{d}/{f}"; b = cls(Gtk.Button(), "wall"); b.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 150, 85, True)))
+            b.connect("clicked", lambda _, f=f: s.wall(f)); s.walls.append((b, f)); fl.add(b); flag(b, f == cur)
+        size = Gtk.ComboBoxText()
+        for v, t in (("96", "Normal"), ("108", "Large"), ("120", "Larger"), ("144", "Largest")): size.append(v, t)
+        size.set_active_id(xf("xsettings", "/Xft/DPI") or "96") or size.set_active_id("96")
+        size.connect("changed", lambda w: xf("xsettings", "/Xft/DPI", w.get_active_id(), "int"))
+        pos = Gtk.ComboBoxText(); pos.append("p=8;x=640;y=780", "Bottom"); pos.append("p=6;x=640;y=20", "Top")
+        pos.set_active(1 if xf("xfce4-panel", "/panels/panel-1/position").startswith("p=6") else 0)
+        pos.connect("changed", lambda w: xf("xfce4-panel", "/panels/panel-1/position", w.get_active_id()))
+        return page("Look", card(row("Dark mode", "Easier on the eyes at night", sw), row("Color", "Buttons and switches", cb)),
+                    card(lab("Wallpaper", "head"), fl, row("Use your own picture", None, btn("Choose", s.pick))),
+                    card(row("Text size", None, size), row("Panel", "Where the menu and open apps sit", pos)))
+    def theme(s, dark=None, col=None):
+        if dark is not None: s.dark = dark
+        if col is not None: s.col = col
+        for b, c in s.sw: flag(b, c == s.col)
+        n = "Orchis" + (f"-{s.col}" if s.col else "") + ("-Dark" if s.dark else "")
+        xf("xsettings", "/Net/ThemeName", n); xf("xfwm4", "/general/theme", n); xf("xsettings", "/Net/IconThemeName", "Papirus-Dark" if s.dark else "Papirus")
+        run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-dark" if s.dark else "prefer-light")
+    def wallprops(s): return [l for l in run("xfconf-query", "-c", "xfce4-desktop", "-l").split() if l.endswith("/last-image")]
+    def wall(s, f):
+        for p in s.wallprops(): xf("xfce4-desktop", p, f)
+        for b, g in s.walls: flag(b, f == g)
+    def pick(s):
+        d = Gtk.FileChooserDialog(title="Choose a picture", transient_for=s, action=0); d.add_buttons("Cancel", 0, "Use it", 1)
+        t = Gtk.FileFilter(); t.add_pixbuf_formats(); d.set_filter(t)
+        if d.run() == 1 and d.get_filename(): s.wall(d.get_filename())
+        d.destroy()
+
+    # ---- updates
+    def updates(s):
+        s.ver = lab("", "head"); s.info = lab("", "dim"); s.go = btn("Update now", s.apply, "suggested-action"); s.chk = btn("Check", s.check)
+        s.spin = Gtk.Spinner(); s.auto = Gtk.Switch(); s.auto.connect("state-set", s.setauto); s.undo = btn("Undo", s.doundo); s.k = lab("")
+        bar = Gtk.Box(spacing=10)
+        for w in (s.go, s.chk, s.spin): bar.pack_start(w, 0, 0, 0)
+        return page("Updates", card(s.ver, s.info, bar),
+                    card(row("Live updates", "New Second Wind versions install by themselves while you work. Your open apps stay open.", s.auto),
+                         row("Go back a version", "Puts back what the last Second Wind update changed.", s.undo)), s.k)
+    def status(s):
+        st = dict((l.split(" ", 1) + [""])[:2] for l in run(UPD, "--status").splitlines()); s.live = False
+        s.ver.set_text("Second Wind " + st.get("VERSION", "")); ch = st.get("CHANNEL", "none") != "none"
+        s.auto.set_active(st.get("AUTO") == "on" and ch); s.auto.set_sensitive(ch); s.undo.set_sensitive("UNDO" in st)
+        s.info.set_text("Last updated " + st["LAST"] if "LAST" in st else "Apps and security fixes install by themselves too." if ch
+                        else "This copy has no Second Wind update address, so only apps and security fixes are updated.")
+        s.k.set_text("A new system core is ready. It takes over the next time you happen to restart. There is no rush." if "KERNEL" in st else ""); s.live = True
+    def setauto(s, w, on):
+        if s.live: s.bg("--auto-on" if on else "--auto-off", lambda *_: None, quiet=True)
+        return False
+    def bg(s, arg, done, quiet=False):
+        if not quiet:
+            s.spin.show(); s.spin.start()
+            for b in (s.go, s.chk, s.undo): b.set_sensitive(False)
+        def work():
+            out = []
+            try:
+                p = subprocess.Popen(["pkexec", UPD, arg], stdout=subprocess.PIPE, text=True)
+                for l in p.stdout:
+                    out.append(l.strip())
+                    if l.startswith("STEP "): GLib.idle_add(s.info.set_text, l[5:].strip() + "...")
+                p.wait()
+            except OSError: out.append("FAIL The updater could not start.")
+            GLib.idle_add(end, out)
+        def end(out):
+            if not quiet:
+                s.spin.stop(); s.spin.hide()
+                for b in (s.go, s.chk): b.set_sensitive(True)
+            s.status(); done(out)
+        threading.Thread(target=work, daemon=True).start()
+    def find(s, out, k): return next((l[len(k):].strip() for l in out if l.startswith(k)), None)
+    def check(s):
+        s.info.set_text("Checking...")
+        def d(o):
+            n, f = s.find(o, "NEW "), s.find(o, "FAIL ")
+            s.info.set_text(f or (f"Second Wind {n} is ready. {s.find(o, 'NOTES ') or ''}" if n else
+                "No update address is set on this copy. Update now still updates your apps." if "NOCHANNEL" in o else "You have the newest Second Wind."))
+        s.bg("--check", d)
+    def apply(s):
+        s.info.set_text("Starting...")
+        s.bg("--apply", lambda o: s.info.set_text(s.find(o, "FAIL ") or ("Everything is up to date." if "DONE" in o else "The update did not run.")))
+    def doundo(s):
+        s.info.set_text("Going back...")
+        s.bg("--undo", lambda o: s.info.set_text(s.find(o, "FAIL ") or "Done. Live updates are off now. Turn them on when you are ready."))
+
+    # ---- devices, power, about
+    def devices(s):
+        L = [("Wi-Fi and wired", "network-wireless", "nm-connection-editor"), ("Bluetooth", "bluetooth", "blueman-manager"), ("Screen", "video-display", "xfce4-display-settings"),
+             ("Sound", "multimedia-volume-control", "pavucontrol"), ("Touchpad, mouse", "input-mouse", "xfce4-mouse-settings"), ("Keyboard", "input-keyboard", "xfce4-keyboard-settings"),
+             ("Printers", "printer", "system-config-printer"), ("Disks", "gnome-disks", "gnome-disks"), ("Default apps", "preferences-desktop-default-applications", "xfce4-mime-settings"),
+             ("Notifications", "preferences-desktop-notification", "xfce4-notifyd-config"), ("Startup apps", "system-run", "xfce4-session-settings"), ("All settings", "preferences-system", "xfce4-settings-manager")]
+        f = Gtk.FlowBox(selection_mode=0, homogeneous=True, max_children_per_line=4, min_children_per_line=3, row_spacing=10, column_spacing=10)
+        for t, i, c in L:
+            b = Gtk.Button(); v = stackup(8, Gtk.Image(icon_name=i, pixel_size=48), Gtk.Label(label=t)); v.set_border_width(12); b.add(v)
+            b.connect("clicked", lambda _, c=c: spawn(c)); f.add(b)
+        return page("Devices", f)
+    def power(s):
+        have = run("powerprofilesctl", "list"); cur = run("powerprofilesctl", "get"); v = []; g = None
+        for k, t in (("performance", "Fast: full speed, more fan and battery use"), ("balanced", "Balanced: a good fit for most days"), ("power-saver", "Battery saver: quieter and lasts longer")):
+            r = Gtk.RadioButton.new_with_label_from_widget(g, t); g = g or r; r.set_active(k == cur); r.set_sensitive(k + ":" in have)
+            r.connect("toggled", lambda w, k=k: w.get_active() and run("powerprofilesctl", "set", k)); v.append(r)
+        fx = Gtk.Switch(active=xf("xfwm4", "/general/use_compositing") != "false")
+        fx.connect("notify::active", lambda w, _: xf("xfwm4", "/general/use_compositing", "true" if w.get_active() else "false", "bool"))
+        return page("Power and speed", card(lab("Speed", "head"), *v), card(row("Shadows and see-through effects", "Turn off for a little more speed", fx),
+                    row("Screen, sleep and lid", None, btn("Open", lambda: spawn("xfce4-power-manager-settings"))),
+                    row("What is using my computer?", None, btn("Open", lambda: spawn("xfce4-taskmanager")))))
+    def about(s):
+        rd = lambda p: open(p).read().strip() if os.path.exists(p) else ""
+        cpu = re.search(r"model name\s*:\s*(.*)", rd("/proc/cpuinfo")); mem = int(re.search(r"MemTotal:\s*(\d+)", rd("/proc/meminfo"))[1]) / 1048576; st = os.statvfs("/")
+        g = Gtk.Grid(row_spacing=10, column_spacing=24)
+        for i, (a, b) in enumerate((("Version", "Second Wind " + rd("/usr/share/secondwind/version")), ("Computer", rd("/sys/class/dmi/id/sys_vendor") + " " + rd("/sys/class/dmi/id/product_name")),
+                                    ("Processor", cpu[1] if cpu else ""), ("Memory", f"{mem:.1f} GB"), ("Free space", f"{st.f_bavail * st.f_frsize / 1e9:.0f} of {st.f_blocks * st.f_frsize / 1e9:.0f} GB"),
+                                    ("System core", "Linux " + os.uname().release))):
+            g.attach(lab(a, "head"), 0, i, 1, 1); g.attach(lab(b), 1, i, 1, 1)
+        return page("About", Gtk.Image(icon_name="secondwind", pixel_size=96, halign=1), card(g),
+                    lab("Second Wind is free and open source, built on Ubuntu 24.04 LTS packages. Licenses are in /usr/share/doc.", "dim"))
+
+if __name__ == "__main__":
+    GLib.set_prgname("secondwind-settings"); App(sys.argv[1] if len(sys.argv) > 1 else "look"); Gtk.main()

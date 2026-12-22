@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Second Wind
+Comment=Put Second Wind on this computer
+Exec=secondwind-installer
+Icon=secondwind
+Terminal=false
+Categories=System;

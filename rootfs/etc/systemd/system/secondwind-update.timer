@@ -1,0 +1,8 @@
+[Unit]
+Description=Look for Second Wind updates
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=3h
+RandomizedDelaySec=20min
+[Install]
+WantedBy=timers.target

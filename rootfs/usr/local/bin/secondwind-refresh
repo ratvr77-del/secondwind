@@ -1,0 +1,5 @@
+#!/bin/bash
+# Runs inside the signed-in session after a live update: reloads the panel and desktop, leaves open apps alone.
+timeout 12 xfdesktop --reload; timeout 12 xfce4-panel -r
+sleep 2; gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+  --method org.freedesktop.Notifications.Notify "Second Wind" 0 secondwind "Updated" "${1:-Your system was updated.}" '[]' '{}' 8000 >/dev/null

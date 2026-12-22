@@ -1,0 +1,13 @@
+#!/bin/bash
+# Only matters when running from the USB stick.
+[ "$USER" = live ] || exit 0
+# Never blank, lock or sleep: an install may be running.
+pkill -u live light-locker
+P=/xfce4-power-manager
+xfconf-query -c xfce4-power-manager -p $P/presentation-mode -n -t bool -s true
+xfconf-query -c xfce4-power-manager -p $P/dpms-enabled -n -t bool -s false
+xset s off -dpms
+# Mark our own desktop launcher as trusted so it opens without a warning.
+f="$HOME/Desktop/install.desktop"
+for _ in 1 2 3 4 5; do gio set -t string "$f" metadata::xfce-exe-checksum "$(sha256sum "$f" | cut -d' ' -f1)" && break; sleep 1; done
+sleep 8; pkill -u live light-locker; xset s off -dpms

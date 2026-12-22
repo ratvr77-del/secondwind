@@ -1,0 +1,6 @@
+[Configuration]
+FontName=JetBrains Mono 11
+ColorBackground=#0a2733
+ColorForeground=#e4f0f2
+MiscMenubarDefault=FALSE
+ScrollingBar=TERMINAL_SCROLLBAR_NONE

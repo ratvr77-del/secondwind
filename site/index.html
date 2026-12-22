@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Second Wind</title>
+<meta name="claude:search" content="Website for Second Wind, a free open source operating system for older laptops. Shows the desktop, has a download button for the disc image, install steps, a hardware list and links to the source code.">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6e8,#072433);--ink:light-dark(#0a2f3d,#fdf0dd);--deep:#0b3f50;--sun:#ffc27a;--card:light-dark(#ffe3c0,#0d3a4b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0;font-weight:800;text-wrap:balance}h1{font-size:clamp(36px,6.4vw,58px)}h2{font-size:clamp(28px,4vw,40px)}
+p{margin:0;max-width:62ch}a{color:inherit}.w{max-width:1160px;margin:auto;padding-inline:20px}
+:focus-visible{outline:3px solid #19b5a5;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:linear-gradient(#0d2b4a,#1c687c 48%,#f0aa78 86%,#ffd6a0);color:#fff;padding-top:18px}
+nav{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}nav img{width:38px}nav a{margin-left:auto;font-size:16px;font-weight:600;padding:10px 0}
+.hero{display:grid;gap:18px;justify-items:center;text-align:center;padding-block:clamp(34px,6vw,64px) 30px}
+.get{display:inline-block;background:var(--sun);color:#0a2f3d;font-weight:800;font-size:20px;padding:15px 30px;border-radius:14px;text-decoration:none}.get:hover{background:#ffd49f}
+.hero small{font-size:15px}.shot{display:block;width:100%;height:auto;border-radius:14px 14px 0 0;box-shadow:0 18px 60px #0009}
+#wait{background:#0a2f3dd9;border-radius:12px;padding:12px 18px;font-size:15px}
+</style>
+<header class="top"><div class="w">
+<nav><img src="logo.svg" alt="">Second Wind<a id="src" href="#source">Source code</a></nav>
+<div class="hero"><h1>Your old laptop has more to give</h1>
+<p>Second Wind is a free, open source operating system. It replaces slow Windows with a fast, good-looking desktop and has no ads, no account and no cost.</p>
+<a class="get" id="get" href="secondwind.iso">Download Second Wind</a>
+<small>One file, about 1.1 GB, for 64-bit Intel and AMD computers. <a href="#install">See the steps</a></small>
+<p id="wait" hidden>This copy of the page is a preview. The download works once the page is on GitHub Pages or another web host beside the image file.</p></div>
+<img class="shot" src="desktop.jpg" width="1280" height="800" alt="The Second Wind desktop: a sunset over mountains, colourful icons and an open app menu">
+</div></header>
+<style>.have{padding-block:64px}.have ul{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:26px 34px}
+.have b{display:block;font-size:20px}</style>
+<section class="have w"><h2>Ready the moment it starts</h2><ul>
+<li><b>Web</b>A modern browser is built in. Firefox is one click away in the menu.</li>
+<li><b>Office</b>LibreOffice opens and saves Word, Excel and PowerPoint files.</li>
+<li><b>Photos, video, PDFs</b>Viewers and a player that handle the common formats.</li>
+<li><b>App store</b>Find and install more free apps from the Software icon.</li>
+<li><b>Live updates</b>New versions install while you work, with your apps still open.</li>
+<li><b>Try it first</b>Run it from a USB stick without changing your computer.</li></ul></section>
+<style>.look{padding-bottom:64px}.look p{margin:12px 0 24px}.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}.rail figure{flex:0 0 min(86%,620px);margin:0;scroll-snap-align:start}
+.rail img{width:100%;height:auto;border-radius:12px;display:block}.rail figcaption{padding-top:8px;font-weight:600}</style>
+<section class="look w"><h2>Make it yours</h2><p>One Settings app covers colors, dark mode, wallpaper, updates, devices and speed.</p>
+<div class="rail" tabindex="0" aria-label="Screenshots"><figure><img src="settings.jpg" width="1280" height="800" alt="Settings, Look page with colors and wallpapers"><figcaption>Nine colors, three wallpapers, or your own picture</figcaption></figure>
+<figure><img src="dark.jpg" width="1280" height="800" alt="File manager in dark mode over a moonlit mountain wallpaper"><figcaption>Dark mode with the night wallpaper</figcaption></figure>
+<figure><img src="updates.jpg" width="1280" height="800" alt="Settings, Updates page"><figcaption>Live updates, with Undo if you change your mind</figcaption></figure>
+<figure><img src="writer.jpg" width="1280" height="800" alt="LibreOffice Writer"><figcaption>LibreOffice Writer, ready to type</figcaption></figure></div></section>
+<style>.how{background:var(--deep);color:#fff;padding-block:64px}.how ol{list-style:none;counter-reset:n;margin:30px 0;padding:0;display:grid;gap:22px}
+.how li{counter-increment:n;display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px}.how li::before{content:counter(n);font-size:42px;font-weight:800;line-height:1;color:var(--sun)}.how li b{display:block;font-size:20px}
+.warn{background:var(--sun);color:#0a2f3d;border-radius:14px;padding:18px 22px;max-width:none}.two{display:grid;gap:34px;align-items:center}@media(min-width:900px){.two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}.two img{width:100%;height:auto;border-radius:12px;box-shadow:0 10px 40px #0007}</style>
+<section class="how" id="install"><div class="w"><h2>From download to desktop</h2><div class="two"><ol>
+<li><div><b>Download the file above</b>You also need an empty USB stick of 4 GB or more. It will be wiped.</div></li>
+<li><div><b>Write it to the USB stick</b>Open <a href="https://etcher.balena.io">balenaEtcher</a> or <a href="https://rufus.ie">Rufus</a>, pick the file, pick the stick, press start.</div></li>
+<li><div><b>Start the laptop from the stick</b>On an HP, turn it off, turn it on and tap Esc, then press F9 and choose the USB stick. Secure Boot can stay on.</div></li>
+<li><div><b>Look around</b>Check that Wi-Fi, sound and the touchpad work. Nothing on the laptop has changed yet.</div></li>
+<li><div><b>Install it</b>Double-click Install Second Wind on the desktop and follow the window.</div></li></ol>
+<img src="installer.jpg" width="820" height="574" alt="The installer window"></div>
+<p class="warn"><b>Installing erases the whole disk, Windows and files included.</b> Copy your photos and documents somewhere else first. There is no undo.</p></div></section>
+<style>.fit{padding-block:64px;display:grid;gap:40px}@media(min-width:800px){.fit{grid-template-columns:1fr 1fr}}.fit dl{margin:22px 0 0;display:grid;grid-template-columns:auto 1fr;gap:10px 22px}.fit dt{font-weight:800}.fit dd{margin:0}.fit p+p{margin-top:14px}
+#source{background:var(--card);padding:30px;border-radius:18px}footer{padding:26px 0 50px;font-size:15px}code{overflow-wrap:anywhere;font-size:14px}</style>
+<div class="w"><section class="fit"><div><h2>Will it run on yours?</h2><dl>
+<dt>Designed for</dt><dd>HP Notebook 17 with an 8th-gen Core i5</dd><dt>Processor</dt><dd>Any 64-bit Intel or AMD</dd><dt>Memory</dt><dd>4 GB is comfortable, 2 GB is the least</dd><dt>Disk</dt><dd>16 GB or more</dd><dt>Not for</dt><dd>32-bit PCs, Macs with Apple chips, phones</dd></dl></div>
+<div id="source"><h2>Open source</h2><p style="margin-top:14px">The scripts that build Second Wind, its installer, artwork and this page are MIT licensed. Copy it, change it, share it.</p>
+<p>It is built from Ubuntu 24.04 LTS packages: the Linux kernel, the XFCE desktop and hundreds of other projects, each under its own license. A little hardware firmware is free to share but not open source.</p>
+<p>Check your download: <a id="sum" href="secondwind.iso.sha256">SHA-256 checksum</a></p></div></section>
+<footer>Second Wind is an independent project, not made or endorsed by HP, Microsoft or Canonical. It comes with no warranty.</footer></div>
+<script>{
+// On GitHub Pages the download lives in the repository's latest release. Elsewhere, put the files next to this page.
+const g=(a,h)=>{document.getElementById(a).href=h}, m=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i)
+if(m){const repo=location.pathname.split('/')[1]||location.hostname, u=`https://github.com/${m[1]}/${repo}`
+ g('src',u);g('get',u+'/releases/latest/download/secondwind.iso');g('sum',u+'/releases/latest/download/secondwind.iso.sha256')}
+else if(/claude/i.test(location.hostname)||location.protocol==='file:'||location.origin==='null')document.getElementById('wait').hidden=false
+}</script></body></html>

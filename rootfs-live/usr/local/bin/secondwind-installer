@@ -1,0 +1,2 @@
+#!/bin/sh
+exec systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Second Wind" --why="Installing" sudo env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" GTK_THEME=Orchis-Teal python3 /usr/share/secondwind/installer.py

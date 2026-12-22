@@ -1,0 +1,25 @@
+[Plymouth Theme]
+Name=Second Wind
+Description=Second Wind boot splash
+ModuleName=two-step
+
+[two-step]
+Font=Inter 12
+TitleFont=Inter Light 24
+ImageDir=/usr/share/plymouth/themes/secondwind
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.6
+HorizontalAlignment=.5
+VerticalAlignment=.66
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.42
+Transition=none
+BackgroundStartColor=0x072433
+BackgroundEndColor=0x072433
+MessageBelowAnimation=true
+[boot-up]
+UseEndAnimation=false
+[shutdown]
+UseEndAnimation=false
+[reboot]
+UseEndAnimation=false

@@ -1,0 +1,27 @@
+# --- base ---
+linux-image-generic initramfs-tools live-boot live-boot-initramfs-tools systemd-sysv systemd-timesyncd systemd-resolved dbus udev sudo locales tzdata
+kbd console-setup keyboard-configuration less nano ca-certificates curl pciutils usbutils kmod zstd fwupd
+# --- installer (Secure Boot capable) ---
+squashfs-tools parted dosfstools e2fsprogs grub2-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr os-prober python3-gi gir1.2-gtk-3.0
+# --- speed, battery and heat ---
+apparmor zram-tools earlyoom thermald power-profiles-daemon intel-microcode
+# --- network ---
+network-manager network-manager-gnome wpasupplicant wireless-regdb iw rfkill bluez blueman
+# --- graphics (Intel UHD 620, AMD Radeon) ---
+xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-amdgpu xserver-xorg-video-fbdev xserver-xorg-video-vesa
+libgl1-mesa-dri mesa-vulkan-drivers intel-media-va-driver x11-xserver-utils xinit
+# --- desktop ---
+lightdm slick-greeter plymouth plymouth-theme-spinner plymouth-label
+xfce4-session xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-notifyd xfce4-terminal xfce4-screenshooter xfce4-taskmanager xfce4-appfinder light-locker
+thunar thunar-volman thunar-archive-plugin tumbler gvfs gvfs-backends gvfs-fuse udisks2 policykit-1-gnome dbus-user-session xdg-utils xdg-user-dirs xdg-user-dirs-gtk xdg-desktop-portal-gtk at-spi2-core gnome-keyring
+# --- look: icons, theme, fonts ---
+papirus-icon-theme orchis-gtk-theme gtk2-engines-murrine dmz-cursor-theme fonts-inter fonts-liberation2 fonts-dejavu-core fonts-noto-color-emoji fonts-jetbrains-mono librsvg2-common
+# --- sound ---
+pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-bluetooth pavucontrol alsa-ucm-conf rtkit
+# --- apps ---
+epiphany-browser gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-gl
+libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3
+celluloid ristretto atril mousepad gnome-calculator file-roller unzip zip
+system-config-printer cups gnome-disk-utility
+# --- app store and updates ---
+gnome-software gnome-software-plugin-flatpak flatpak packagekit unattended-upgrades needrestart desktop-file-utils libglib2.0-bin

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Updates
+Comment=Update Second Wind and your apps
+Exec=secondwind-settings updates
+Icon=system-software-update
+Terminal=false
+Categories=System;

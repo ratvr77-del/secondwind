@@ -1,0 +1,116 @@
+#!/bin/bash
+# Second Wind live updates. Applies updates to the running system; nothing here ever restarts the computer.
+#   --check     say whether an update is waiting         --apply     install everything now
+#   --timer     what the background timer runs           --undo      put back the files the last update changed
+#   --auto-on / --auto-off                               --status    machine-readable state
+# Updates come only from the https address in /etc/secondwind/update.conf, written when the image was built.
+set -uo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive
+S=/var/lib/secondwind; CONF=/etc/secondwind/update.conf; SHARE=/usr/share/secondwind; LOG=/var/log/secondwind-update.log
+URL=$(sed -n 's/^URL=//p' "$CONF" 2>/dev/null | head -1); URL=${URL%/}
+HAVE=$(cat $SHARE/version 2>/dev/null || echo 0)
+say(){ echo "STEP $*"; echo "$(date '+%F %T') $*" >>"$LOG"; }
+clean(){ rm -rf "${S:?}/new" "${S:?}/new.tar.gz" "${S:?}/add"; }
+fail(){ echo "FAIL $*"; echo "$(date '+%F %T') FAILED: $*" >>"$LOG"; clean; exit 1; }
+get(){ curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time "${3:-900}" --max-filesize 300000000 -o "$2" "$URL/$1"; }
+field(){ python3 -I -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv[2],""); print(str(v).replace("\n"," "))' "$S/update.json" "$1"; }
+newer(){ [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]; }
+kernel_waiting(){ local k; k=$(ls /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1); [ -n "$k" ] && [ "${k#/boot/vmlinuz-}" != "$(uname -r)" ]; }
+names(){ grep -v '^#' "$1" | tr ' ' '\n' | grep -E '^[a-z0-9][a-z0-9.+-]+$' | grep -v '^live-boot' | sort -u; }
+ours(){ [[ $1 =~ ^(usr|etc)/[^/] && $1 != *..* ]]; }   # the only places an update may touch
+setversion(){ echo "$1" > $SHARE/version; chmod 644 $SHARE/version
+  sed -i -E "s/^(PRETTY_NAME=\"Second Wind ).*/\1$1\"/; s/^VERSION_ID=.*/VERSION_ID=\"$1\"/" /usr/lib/os-release; }
+fetch_info(){
+  [[ $URL == https://* ]] || return 2
+  get update.json "$S/update.json.part" 30 2>>"$LOG" || return 1
+  mv "$S/update.json.part" "$S/update.json"; NEW=$(field version); [[ $NEW =~ ^[0-9][0-9A-Za-z.]{0,30}$ ]] || return 1
+}
+status(){
+  echo "VERSION $HAVE"; echo "CHANNEL ${URL:-none}"
+  [ -f "$S/auto-off" ] && echo "AUTO off" || echo "AUTO on"
+  [ -f "$S/last" ] && echo "LAST $(cat "$S/last")"
+  [ -f "$S/undo/version" ] && echo "UNDO $(cat "$S/undo/version")"
+  kernel_waiting && echo "KERNEL waiting"; return 0
+}
+[ "${1:-}" = --status ] && { status; exit; }
+[ "$(id -u)" = 0 ] || { echo "FAIL Needs administrator rights."; exit 1; }
+mkdir -p "$S"; chmod 755 "$S"
+
+# Swap one file into place in a single step, so a running program never sees half a file.
+place(){ mkdir -p "$(dirname "/$2")" && cp -p "$1" "/$2.sw-new" && chown 0:0 "/$2.sw-new" && mv -f "/$2.sw-new" "/$2"; }
+# Refresh every signed-in person's panel and desktop; open apps keep running.
+refresh_sessions(){
+  gtk-update-icon-cache -f -q /usr/share/icons/hicolor; update-desktop-database -q 2>/dev/null
+  systemctl daemon-reload; sysctl -q --system >/dev/null 2>&1
+  local id uid u home d pid bus
+  loginctl list-sessions --no-legend 2>/dev/null | while read -r id uid u _; do
+    [ "$(loginctl show-session "$id" -p Type --value)" = x11 ] && [ "$(loginctl show-session "$id" -p Class --value)" = user ] || continue
+    d=$(loginctl show-session "$id" -p Display --value); home=$(getent passwd "$u" | cut -d: -f6)
+    pid=$(pgrep -u "$uid" -x xfce4-session | head -1); [ -n "$pid" ] || continue   # ask the desktop itself where its message bus is
+    bus=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)
+    timeout 60 runuser -u "$u" -- env HOME="$home" DISPLAY="${d:-:0}" XAUTHORITY="$home/.Xauthority" XDG_RUNTIME_DIR="/run/user/$uid" \
+      DBUS_SESSION_BUS_ADDRESS="${bus:-unix:path=/run/user/$uid/bus}" /usr/local/bin/secondwind-refresh "$1" >>"$LOG" 2>&1 </dev/null
+  done; }
+apply_bundle(){
+  say "Downloading Second Wind $NEW"
+  local want sum f old cur; want=$(field sha256); clean; mkdir -m 700 "$S/new"
+  get update.tar.gz "$S/new.tar.gz" 2>>"$LOG" || fail "The download was interrupted. Nothing was changed."
+  [ "$(sha256sum "$S/new.tar.gz" | cut -d' ' -f1)" = "$want" ] || fail "The download was damaged. Nothing was changed."
+  # Plain files and folders only: no links, devices or paths that climb out.
+  tar -tvzf "$S/new.tar.gz" | grep -vE '^[-d]' | grep -q . && fail "The update contains something unexpected. Nothing was changed."
+  tar -xzf "$S/new.tar.gz" -C "$S/new" --no-same-owner || fail "The update could not be unpacked. Nothing was changed."
+  [ -f "$S/new/manifest" ] && [ -d "$S/new/files" ] && [ -f "$S/new/packages.txt" ] || fail "The update is incomplete. Nothing was changed."
+  ( cd "$S/new/files" && sha256sum --quiet -c ../manifest ) >>"$LOG" 2>&1 || fail "The update did not pass its check. Nothing was changed."
+  say "Updating Second Wind while you work"
+  rm -rf "${S:?}/undo"; mkdir -p "$S/undo/files"; : > "$S/undo/added"
+  for f in version manifest packages.txt; do cp -p $SHARE/$f "$S/undo/$f"; done
+  while read -r sum f; do
+    ours "$f" || continue
+    cur=$(sha256sum "/$f" 2>/dev/null | cut -d' ' -f1); [ "$cur" = "$sum" ] && continue
+    old=$(awk -v f="$f" '$2==f{print $1}' $SHARE/manifest)
+    # A setting under /etc that somebody changed by hand is left alone.
+    [[ $f == etc/* && -n $cur && $cur != "$old" ]] && { echo "kept your version of /$f" >>"$LOG"; continue; }
+    if [ -n "$cur" ]; then mkdir -p "$S/undo/files/$(dirname "$f")"; cp -p "/$f" "$S/undo/files/$f"; else echo "$f" >> "$S/undo/added"; fi
+    place "$S/new/files/$f" "$f" || fail "Could not write /$f. Use Undo to go back."
+  done < "$S/new/manifest"
+  while read -r sum f; do   # files the new version no longer has
+    ours "$f" && [ -f "/$f" ] || continue
+    awk -v f="$f" '$2==f{x=1}END{exit !x}' "$S/new/manifest" && continue
+    [ "$(sha256sum "/$f" | cut -d' ' -f1)" = "$sum" ] || continue
+    mkdir -p "$S/undo/files/$(dirname "$f")"; mv "/$f" "$S/undo/files/$f"
+  done < $SHARE/manifest
+  # Apps newly added to packages.txt. Ones you removed yourself do not come back.
+  comm -13 <(names $SHARE/packages.txt) <(names "$S/new/packages.txt") > "$S/add"
+  if [ -s "$S/add" ]; then say "Adding new apps"; apt-get update -q >>"$LOG" 2>&1
+    xargs -a "$S/add" apt-get install -y --no-install-recommends >>"$LOG" 2>&1 || echo "some new apps could not be added" >>"$LOG"; fi
+  cp "$S/new/manifest" $SHARE/manifest; cp "$S/new/packages.txt" $SHARE/packages.txt; chmod 644 $SHARE/{manifest,packages.txt}; setversion "$NEW"
+  clean; say "Refreshing the desktop"; refresh_sessions "Second Wind $NEW is installed. No restart needed."
+}
+system_updates(){
+  say "Checking apps and security fixes"
+  apt-get update -q >>"$LOG" 2>&1 || fail "Could not reach the app servers. Check your internet connection."
+  say "Installing apps and security fixes"
+  apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs >>"$LOG" 2>&1 || fail "Some apps could not be updated. Try again later."
+  flatpak update --system -y --noninteractive >>"$LOG" 2>&1
+}
+stamp(){ date '+%b %-d, %-I:%M %p' > "$S/last"; }
+case "${1:-}" in
+  --auto-on) rm -f "${S:?}/auto-off"; echo OK; exit;;
+  --auto-off) : > "$S/auto-off"; echo OK; exit;;
+esac
+exec 9>"$S/lock"; flock -n 9 || { echo "FAIL An update is already running."; exit 1; }
+case "${1:-}" in
+  --check) fetch_info; case $? in 0) if newer "$NEW" "$HAVE"; then echo "NEW $NEW"; echo "NOTES $(field notes)"; else echo CURRENT; fi;; 2) echo NOCHANNEL;; *) echo "FAIL Could not reach the update server.";; esac;;
+  --timer) [ -f "$S/auto-off" ] && exit 0; grep -qw boot=live /proc/cmdline && exit 0
+    fetch_info && newer "$NEW" "$HAVE" && { apply_bundle; stamp; }; exit 0;;
+  --apply) fetch_info; r=$?; [ $r = 1 ] && fail "Could not reach the update server. Check your internet connection."
+    [ $r = 0 ] && newer "$NEW" "$HAVE" && apply_bundle
+    system_updates; stamp; echo DONE;;
+  --undo) [ -f "$S/undo/version" ] || fail "There is nothing to undo."
+    V=$(cat "$S/undo/version"); say "Going back to Second Wind $V"
+    ( cd "$S/undo/files" && find . -type f -printf '%P\n' ) | while read -r f; do ours "$f" && place "$S/undo/files/$f" "$f"; done
+    while read -r f; do ours "$f" && rm -f "/${f:?}"; done < "$S/undo/added"
+    for f in manifest packages.txt; do cp -p "$S/undo/$f" $SHARE/$f; done; setversion "$V"
+    rm -rf "${S:?}/undo"; : > "$S/auto-off"; refresh_sessions "Went back to Second Wind $V. Live updates are off."; echo DONE;;
+  *) sed -n '2,6p' "$0"; exit 1;;
+esac
