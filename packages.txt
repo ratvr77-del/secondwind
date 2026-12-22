@@ -23,5 +23,7 @@ epiphany-browser gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-gl
 libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3
 celluloid ristretto atril mousepad gnome-calculator file-roller unzip zip
 system-config-printer cups gnome-disk-utility
+# --- VirtualBox: screen resizing (does nothing on a real computer) ---
+virtualbox-guest-utils virtualbox-guest-x11
 # --- app store and updates ---
 gnome-software gnome-software-plugin-flatpak flatpak packagekit unattended-upgrades needrestart desktop-file-utils libglib2.0-bin

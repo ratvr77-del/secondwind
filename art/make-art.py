@@ -26,4 +26,6 @@ L=np.asarray(im)@np.array([.3,.59,.11])/255   # two more moods from the same dra
 def tone(name,stops): Image.fromarray(np.clip(lerp(stops,L)+rng.normal(0,1.2,(H,W,1)),0,255).astype('u1')).save(f'{R}/usr/share/backgrounds/{name}.jpg',quality=93)
 tone('secondwind-night',[(0,(5,8,22)),(.3,(20,30,66)),(.6,(62,66,128)),(.85,(148,128,190)),(1,(240,236,255))])
 tone('secondwind-rose',[(0,(38,14,40)),(.3,(108,38,84)),(.6,(222,110,120)),(.85,(255,190,170)),(1,(255,246,232))])
+tone('secondwind-forest',[(0,(6,20,14)),(.3,(22,66,46)),(.6,(92,138,84)),(.85,(206,214,140)),(1,(255,250,220))])
+tone('secondwind-ocean',[(0,(4,18,38)),(.3,(8,62,104)),(.6,(40,142,176)),(.85,(150,220,220)),(1,(244,255,250))])
 g=im.resize((1366,768),Image.LANCZOS).crop((171,0,1195,768)).filter(ImageFilter.GaussianBlur(14)); Image.blend(g,Image.new('RGB',g.size,(6,24,36)),.62).save('art/grub.png')

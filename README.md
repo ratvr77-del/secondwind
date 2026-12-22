@@ -29,6 +29,8 @@ Change something in `rootfs/` or `packages.txt` on GitHub and save (commit) it. 
 
 Good to know:
 
+- Add a line about each change at the top of `rootfs/usr/share/secondwind/whats-new.txt`. People see it in **Settings > What's new**.
+
 - Only a new Linux kernel waits for the next restart, and nothing forces one. New default colors or panel layouts reach new accounts, not ones already set up.
 - Laptops get updates only if they were installed from the image GitHub built, because that image knows your site's address.
 - If you rename the repository or your account, that address changes and installed laptops stop finding updates.

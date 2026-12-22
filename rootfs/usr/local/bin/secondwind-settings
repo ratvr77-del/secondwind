@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Second Wind Settings. secondwind-settings [look|updates|devices|power|about]"""
+"""Second Wind Settings. secondwind-settings [look|updates|devices|power|new|about]"""
 import gi, os, re, subprocess, sys, threading
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib, Gdk, GdkPixbuf
@@ -53,7 +53,7 @@ class App(Gtk.Window):
         s.stack = Gtk.Stack(transition_type=1); box.pack_start(s.stack, 1, 1, 0)
         items = [("look", "Look", "preferences-desktop-theme", s.look), ("updates", "Updates", "system-software-update", s.updates),
                  ("devices", "Devices", "preferences-desktop-peripherals", s.devices), ("power", "Power and speed", "preferences-system-power", s.power),
-                 ("about", "About", "help-about", s.about)]
+                 ("new", "What's new", "preferences-desktop-notification-bell", s.new), ("about", "About", "help-about", s.about)]
         for k, t, i, f in items:
             r = Gtk.ListBoxRow(); r.k = k; b = Gtk.Box(spacing=12); b.add(Gtk.Image(icon_name=i, pixel_size=24)); b.add(lab(t))
             r.add(b); nav.add(r); s.stack.add_named(f(), k)
@@ -176,6 +176,15 @@ class App(Gtk.Window):
         return page("Power and speed", card(lab("Speed", "head"), *v), card(row("Shadows and see-through effects", "Turn off for a little more speed", fx),
                     row("Screen, sleep and lid", None, btn("Open", lambda: spawn("xfce4-power-manager-settings"))),
                     row("What is using my computer?", None, btn("Open", lambda: spawn("xfce4-taskmanager")))))
+    def new(s):
+        # whats-new.txt: "# version, date" starts a card, every other line is one change.
+        cards = []
+        try: text = open("/usr/share/secondwind/whats-new.txt").read()
+        except OSError: text = ""
+        for part in text.split("\n# ")[:12]:
+            lines = [l.strip() for l in part.lstrip("# ").splitlines() if l.strip()]
+            if lines: cards.append(card(lab(lines[0], "head"), *(lab("\u2022  " + l) for l in lines[1:])))
+        return page("What's new", *(cards or [lab("Nothing here yet.")]))
     def about(s):
         rd = lambda p: open(p).read().strip() if os.path.exists(p) else ""
         cpu = re.search(r"model name\s*:\s*(.*)", rd("/proc/cpuinfo")); mem = int(re.search(r"MemTotal:\s*(\d+)", rd("/proc/meminfo"))[1]) / 1048576; st = os.statvfs("/")

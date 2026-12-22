@@ -1,0 +1,16 @@
+# Same as the package's own file, minus the line that turned off clock syncing on real computers.
+[Unit]
+Description=VirtualBox guest tools
+ConditionVirtualization=oracle
+[Service]
+Type=forking
+Restart=no
+TimeoutSec=5min
+IgnoreSIGPIPE=no
+KillMode=process
+GuessMainPID=no
+RemainAfterExit=yes
+ExecStart=/etc/init.d/virtualbox-guest-utils start
+ExecStop=/etc/init.d/virtualbox-guest-utils stop
+[Install]
+WantedBy=multi-user.target
