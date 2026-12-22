@@ -1,0 +1,29 @@
+name: Test games
+on: { push: { branches: [test-games] } }
+permissions: { contents: read }
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q flatpak xvfb imagemagick dbus-x11 openbox python3-gi gir1.2-gtk-3.0 papirus-icon-theme fonts-inter
+      - name: Connect to Flathub with our own updater
+        run: |
+          sudo mkdir -p /usr/share/secondwind /etc/secondwind; sudo cp -r rootfs/usr/share/icons/. /usr/share/icons/; sudo cp rootfs/usr/local/bin/* /usr/local/bin/; sudo cp rootfs/usr/local/sbin/* /usr/local/sbin/; sudo chmod +x /usr/local/bin/* /usr/local/sbin/*
+          time sudo /usr/local/sbin/secondwind-live-update --store; flatpak remotes --system; sudo tail -5 /var/log/secondwind-update.log
+      - name: Every game in the list exists
+        run: |
+          bad=0; for g in $(python3 rootfs/usr/local/bin/secondwind-games --list); do
+          flatpak remote-info --system flathub $g > /tmp/i 2>&1 && echo "OK $g $(grep -E 'Version|Installed' /tmp/i | xargs)" || { echo "MISSING $g"; cat /tmp/i; bad=1; }; done; exit $bad
+      - name: Install Sober and Mines, then open them
+        run: |
+          df -h / | tail -1; time sudo flatpak install --system -y --noninteractive flathub org.vinegarhq.Sober 2>&1 | tail -12; sudo flatpak install --system -y --noninteractive flathub org.gnome.Mines | tail -4; df -h / | tail -1; flatpak list --app
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          export DISPLAY=:9 XDG_RUNTIME_DIR=/tmp/rt; mkdir -p -m 700 $XDG_RUNTIME_DIR shots; (Xvfb :9 -screen 0 1280x800x24 -ac &) ; sleep 2; eval $(dbus-launch --sh-syntax); (openbox &) ; sleep 1
+          for a in org.vinegarhq.Sober org.gnome.Mines; do (timeout 60 flatpak run $a > shots/$a.log 2>&1 &); sleep 45; import -window root shots/$a.png; flatpak kill $a || true; sleep 2; tail -5 shots/$a.log; done
+          gsettings set org.gnome.desktop.interface icon-theme SecondWind || true
+          (python3 rootfs/usr/local/bin/secondwind-games > shots/app.log 2>&1 &); sleep 8; import -window root shots/games.png; cat shots/app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }

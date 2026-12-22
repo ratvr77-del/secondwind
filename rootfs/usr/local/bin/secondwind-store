@@ -1,0 +1,8 @@
+#!/bin/bash
+# Opens the app store, connecting it to Flathub first if that has not happened yet.
+if ! flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub; then
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify \
+    "Second Wind" 0 org.gnome.Software "Getting the store ready" "Fetching the list of apps and games. This happens once." '[]' '{}' 9000 >/dev/null
+  pkexec /usr/local/sbin/secondwind-live-update --store >/dev/null; pkill -u "$UID" -f 'gnome-software --gapplication-service'
+fi
+exec gnome-software "$@"

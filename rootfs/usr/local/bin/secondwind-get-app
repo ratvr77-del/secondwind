@@ -1,8 +1,8 @@
 #!/bin/bash
 # secondwind-get-app <flathub id> <name>: installs an app from Flathub, the open app store.
 [ "${3:-}" = go ] || exec xfce4-terminal -T "Get $2" -x "$0" "$1" "$2" go
-if flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
-  && flatpak install --user -y flathub "$1"; then
+if { flatpak remotes --system --columns=name | grep -qx flathub || pkexec /usr/local/sbin/secondwind-live-update --store; } \
+  && flatpak install --system -y flathub "$1"; then
   echo; read -rp "$2 is ready. It joins the menu the next time you log in. Press Enter to open it now."
   setsid flatpak run "$1" >/dev/null 2>&1 & sleep 2
 else echo; read -rp "That did not work. Check your internet connection. Press Enter to close."; fi

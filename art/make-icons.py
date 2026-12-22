@@ -56,6 +56,10 @@ add('org.xfce.appfinder', '#6d7d92', '#2f3b4d', f'<circle cx="29" cy="29" r="11"
 add('org.xfce.mailreader internet-mail', '#55b6ff', '#1f56c4', '<rect x="13" y="19" width="38" height="27" rx="5" fill="#fff"/><path d="M16 23l16 12 16-12" stroke="#2f69d0" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
 add('help-about', '#4bb4ff', '#1f56c4', '<circle cx="32" cy="20" r="3.800" fill="#fff"/><rect x="28.700" y="27.500" width="6.600" height="20" rx="3.300" fill="#fff"/>')
 add('starred', '#ffbd4a', '#e06a10', '<path d="M32 13l5.700 11.900 13 1.700-9.500 9 2.400 12.900L32 42.200l-11.600 6.300 2.400-12.900-9.500-9 13-1.700z" fill="#fff" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/>')
+add('secondwind-games applications-games', '#a45bff', '#e0357b', f'<path d="M22 22h20a10 10 0 0 1 9.700 7.600l2.300 10.900a5.600 5.600 0 0 1-9.700 4.900L40 40.500H24l-4.300 4.900a5.600 5.600 0 0 1-9.700-4.900l2.300-10.900A10 10 0 0 1 22 22z" fill="#fff"/><path d="M23.500 27.500v8M19.500 31.500h8" stroke="#9a3fd0" stroke-width="3.200" stroke-linecap="round"/><circle cx="38.500" cy="34" r="2.300" fill="#e0357b"/><circle cx="43.500" cy="29" r="2.300" fill="#19b5a5"/>')
+cube = lambda x, y, r, a, b, c: f'<path d="M{x} {y-r}l{r*.87} {r/2}-{r*.87} {r/2}-{r*.87}-{r/2}z" fill="{a}"/><path d="M{x-r*.87} {y-r/2}L{x} {y}v{r}l-{r*.87}-{r/2}z" fill="{b}"/><path d="M{x+r*.87} {y-r/2}L{x} {y}v{r}l{r*.87}-{r/2}z" fill="{c}"/>'
+add('secondwind-blocks', '#4bb4ff', '#2747c9', cube(23.500, 40, 10, '#fff', '#dbe8ff', '#b4cbfa') + cube(41.500, 40, 10, '#ffe29a', '#ffc94a', '#eba20c') + cube(32.500, 24, 10, '#ffb3a8', '#ff7a6e', '#d9483a'))
+add('secondwind-cube', '#8fd46a', '#2f7d3c', cube(32, 32, 18, '#b9ee8f', '#a8744a', '#82542f'))
 # ---- folders and places: not tiles, so files still look like files
 def folder(glyph='', a='#38d0bf', b='#0d8896', back='#0a6474'):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient></defs><rect x="5" y="17" width="54" height="37" rx="7" fill="#000" opacity=".16"/><path d="M5 17a6 6 0 0 1 6-6h13a6 6 0 0 1 4.600 2.200L31.500 17H53a6 6 0 0 1 6 6v10H5z" fill="{back}"/><rect x="10" y="17" width="44" height="14" rx="3" fill="#fff" opacity=".85"/><rect x="5" y="22" width="54" height="30" rx="7" fill="url(#g)"/><path d="M12 23h40" stroke="#fff" stroke-opacity=".4" stroke-width="1.600" stroke-linecap="round"/>{glyph}</svg>'
@@ -82,4 +86,4 @@ for theme, inherit in (('SecondWind', 'Papirus,hicolor'), ('SecondWind-Dark', 'P
     for n, s in I.items(): open(f'{d}/{n}.svg', 'w').write(clean(s))
     open(f'{OUT}/{theme}/index.theme', 'w').write(f'[Icon Theme]\nName={theme}\nComment=Second Wind icons\nInherits={inherit}\nDirectories=scalable/all\n\n[scalable/all]\nSize=64\nMinSize=20\nMaxSize=512\nType=Scalable\nContext=Applications\n')
 print(len(I), 'icons')
-open(f'{OUT}/hicolor/scalable/apps/secondwind-menu.svg', 'w').write(clean(I['secondwind-menu']))   # also for people who use another icon theme
+for n in ('secondwind-menu', 'secondwind-games', 'secondwind-blocks', 'secondwind-cube'): open(f'{OUT}/hicolor/scalable/apps/{n}.svg', 'w').write(clean(I[n]))   # also for people who use another icon theme

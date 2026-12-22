@@ -1,3 +1,8 @@
+# Version 1.0.4, December 2026
+New Games app: install and play from one place, with a button in the dock
+Roblox, through Sober, a free app that is not made by Roblox
+The app store now opens with thousands more apps and games, from Flathub
+
 # Version 1.0.3, December 2026
 A brand new icon set for apps, folders and settings
 New layout: a top bar with the clock, and a dock for your apps. Prefer the old one? Settings, Look, Layout

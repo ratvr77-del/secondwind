@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Roblox
+Comment=Play Roblox with Sober (unofficial)
+Exec=secondwind-games --play org.vinegarhq.Sober
+Icon=secondwind-blocks
+Terminal=false
+Categories=Game;

@@ -1,0 +1,114 @@
+#!/usr/bin/python3
+"""Second Wind Games: install and play games from Flathub. secondwind-games [--play <app id>]"""
+import gi, os, subprocess, sys, threading
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib, Gdk, Pango
+UPD = "/usr/local/sbin/secondwind-live-update"; ROBLOX = "org.vinegarhq.Sober"
+GAMES = [  # flathub id, name, what it is, icon names to try, note shown before installing
+ (ROBLOX, "Roblox", "Plays Roblox through Sober", "secondwind-blocks", "Roblox has no Linux version. This installs Sober, a free app made by the VinegarHQ team, which plays Roblox's Android version.\n\nSober is not made by or affiliated with Roblox, is not open source, and its makers say to use it at your own risk. If Roblox changes something, it can stop working until Sober is updated.\n\nThe first time you open it, leave the setting on Automatic and it fetches Roblox for you."),
+ ("net.supertuxkart.SuperTuxKart", "SuperTuxKart", "Kart racing, alone or online", "net.supertuxkart.SuperTuxKart", ""),
+ ("org.prismlauncher.PrismLauncher", "Minecraft", "Java Edition, with Prism Launcher", "secondwind-cube", "This installs Prism Launcher, a free, open source launcher that is not made by Mojang or Microsoft. You need a Microsoft account that owns Minecraft: Java Edition."),
+ ("com.valvesoftware.Steam", "Steam", "Thousands of free and paid games", "steam", "You need a free Steam account. Many Windows games on Steam also run here, but not all of them. This package is run by volunteers, not by Valve."),
+ ("org.luanti.luanti", "Luanti", "Open source block building", "secondwind-cube", ""),
+ ("org.supertuxproject.SuperTux", "SuperTux", "Jump and run adventure", "org.supertuxproject.SuperTux", ""),
+ ("org.openttd.OpenTTD", "OpenTTD", "Build a transport empire", "org.openttd.OpenTTD", ""),
+ ("com.play0ad.zeroad", "0 A.D.", "Ancient warfare strategy", "com.play0ad.zeroad", ""),
+ ("net.sourceforge.ExtremeTuxRacer", "Extreme Tux Racer", "Slide a penguin downhill", "net.sourceforge.ExtremeTuxRacer", ""),
+ ("org.xonotic.Xonotic", "Xonotic", "Fast arena shooter", "org.xonotic.Xonotic", ""),
+ ("com.heroicgameslauncher.hgl", "Heroic", "Your Epic and GOG games", "com.heroicgameslauncher.hgl", "You need an Epic Games or GOG account. Heroic is made by volunteers, not by either store."),
+ ("org.gnome.Chess", "Chess", "Play a friend or the computer", "org.gnome.Chess", ""),
+ ("org.gnome.Mines", "Mines", "Clear the minefield", "org.gnome.Mines", ""),
+ ("org.gnome.Sudoku", "Sudoku", "Number puzzles", "org.gnome.Sudoku", ""),
+]
+CSS = b""".hero{background:linear-gradient(100deg,#7b2ff2,#e0457b);border-radius:18px;padding:22px}.hero label{color:#fff}
+.big{font-size:25px;font-weight:700}.head{font-size:16px;font-weight:700}.dim{opacity:.75}
+.tile{background:alpha(currentColor,.06);border-radius:16px;padding:16px}.err{color:#c0392b;font-weight:600}"""
+def out(*a, t=60):
+    try: return subprocess.run(a, capture_output=True, text=True, timeout=t).stdout
+    except (OSError, subprocess.TimeoutExpired): return ""
+def have(): return set(out("flatpak", "list", "--app", "--columns=application").split())
+def cls(w, *c):
+    for x in c: w.get_style_context().add_class(x)
+    return w
+def lab(t, *c, width=30): return cls(Gtk.Label(label=t, xalign=0, wrap=True, max_width_chars=width), *c)
+def play(app): subprocess.Popen(["flatpak", "run", app], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+class App(Gtk.Window):
+    def __init__(s, first=None):
+        super().__init__(title="Games", icon_name="secondwind-games"); s.set_default_size(980, 680); s.set_position(1); s.connect("delete-event", s.closing)
+        p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 700)
+        s.tiles = {}; s.queue = []; s.now = None; s.proc = None; v = Gtk.Box(orientation=1, spacing=18, margin=24); sc = Gtk.ScrolledWindow(hscrollbar_policy=2); sc.add(v); s.add(sc)
+        hero = cls(Gtk.Box(spacing=20), "hero"); hero.pack_start(Gtk.Image(icon_name="secondwind-games", pixel_size=88), 0, 0, 0)
+        t = Gtk.Box(orientation=1, spacing=6, valign=3); t.add(lab("Games", "big", width=60)); t.add(lab("Press Install, then Play. For hundreds more, open the store.", width=60)); hero.pack_start(t, 1, 1, 0)
+        b = Gtk.Button(label="All games", valign=3); b.set_size_request(130, 44); b.connect("clicked", lambda *_: subprocess.Popen(["secondwind-store", "--search=game"], start_new_session=True)); hero.pack_end(b, 0, 0, 0); v.add(hero)
+        s.note = lab("", "err", width=100); v.add(s.note)
+        grid = Gtk.FlowBox(selection_mode=0, homogeneous=True, min_children_per_line=2, max_children_per_line=4, row_spacing=14, column_spacing=14); v.add(grid)
+        for g in GAMES: grid.add(s.tile(*g))
+        s.show_all(); s.note.hide(); s.refresh()
+        if "boot=live" in open("/proc/cmdline").read().split(): s.warn("You are running from the USB stick. Install Second Wind first: games are too big to fit in memory.")
+        elif out("systemd-detect-virt", "--vm").strip() not in ("", "none"): s.warn("This is a virtual machine. 3D games, Roblox included, will be slow here or may not start. They run properly on the real laptop.")
+        if first: GLib.idle_add(lambda: s.press(first) and False)
+    def warn(s, t): s.note.set_text(t); s.note.set_visible(bool(t))
+    def tile(s, app, name, what, icon, note):
+        th = Gtk.IconTheme.get_default(); icon = icon if th.has_icon(icon) else "secondwind-games"
+        b = cls(Gtk.Box(orientation=1, spacing=8), "tile"); b.pack_start(Gtk.Image(icon_name=icon, pixel_size=64, halign=1), 0, 0, 0); b.pack_start(lab(name, "head", width=20), 0, 0, 0); b.pack_start(lab(what, "dim", width=20), 1, 1, 0)
+        bar = Gtk.ProgressBar(no_show_all=True); say = lab("", "dim", width=20); say.set_no_show_all(True); go = Gtk.Button(label="Install"); go.set_size_request(-1, 40); go.connect("clicked", lambda *_: s.press(app))
+        rm = Gtk.Button(label="Remove", no_show_all=True, relief=2); rm.connect("clicked", lambda *_: s.remove(app, name))
+        for w in (say, bar, go, rm): b.pack_start(w, 0, 0, 0)
+        s.tiles[app] = dict(name=name, note=note, bar=bar, say=say, go=go, rm=rm); return b
+    def refresh(s):
+        s.got = have()
+        for a, t in s.tiles.items():
+            on = a in s.got; busy = a == s.now or a in s.queue
+            t["go"].set_label("Waiting" if a in s.queue else "Installing" if a == s.now else "Play" if on else "Install"); t["go"].set_sensitive(not busy); (t["go"].get_style_context().add_class if on else t["go"].get_style_context().remove_class)("suggested-action"); t["rm"].set_visible(on and not busy)
+            if a != s.now: t["bar"].hide(); t["say"].hide()
+    def ask(s, title, text, yes):
+        d = Gtk.MessageDialog(transient_for=s, modal=True, message_type=1, text=title, secondary_text=text); d.add_buttons("Cancel", 0, yes, 1); r = d.run(); d.destroy(); return r == 1
+    def press(s, app):
+        t = s.tiles[app]
+        if app in s.got: play(app); return True
+        if app == s.now or app in s.queue: return True
+        if app == ROBLOX and " sse4_1 " not in open("/proc/cpuinfo").read(): s.warn("This computer's processor is too old for Roblox."); return True
+        if t["note"] and not s.ask(f"Install {t['name']}?", t["note"], "Install"): return True
+        s.warn(""); s.queue.append(app); s.step(); return True
+    def step(s):
+        if s.now or not s.queue: s.refresh(); return
+        s.now = s.queue.pop(0); t = s.tiles[s.now]; t["say"].set_text("Getting ready"); t["say"].show(); t["bar"].show(); s.refresh()
+        threading.Thread(target=s.install, args=(s.now,), daemon=True).start()
+        GLib.timeout_add(120, s.pulse)
+    def pulse(s):
+        if not s.now: return False
+        s.tiles[s.now]["bar"].pulse(); return True
+    def install(s, app):
+        log = []; ok = False
+        if "flathub" not in out("flatpak", "remotes", "--system", "--columns=name").split(): out("pkexec", UPD, "--store", t=400)
+        try:
+            s.proc = subprocess.Popen(["flatpak", "install", "--system", "-y", "--noninteractive", "flathub", app], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, LC_ALL="C.UTF-8")); n = 0
+            for l in s.proc.stdout:
+                l = l.strip()
+                if l: log.append(l)
+                if l.startswith("Installing"): n += 1; GLib.idle_add(s.tiles[app]["say"].set_text, "Downloading" + (f", part {n}" if n > 1 else ""))
+            ok = s.proc.wait() == 0
+        except OSError as e: log.append(str(e))
+        if ok and app == ROBLOX: subprocess.run(["xdg-mime", "default", "org.vinegarhq.Sober.desktop", "x-scheme-handler/roblox-player", "x-scheme-handler/roblox"])
+        GLib.idle_add(s.finish, app, ok, log)
+    def finish(s, app, ok, log):
+        name = s.tiles[app]["name"]; s.now = None; s.proc = None; last = next((l for l in reversed(log) if l.lower().startswith("error")), "")
+        if not ok: s.warn(f"{name} did not install. " + ("The disk is full." if "space" in last else "Check your internet connection and try again.") + (f" ({last[:160]})" if last else ""))
+        s.refresh(); s.step()
+    def remove(s, app, name):
+        if not s.ask(f"Remove {name}?", "The game is deleted from this computer. Saved games are kept.", "Remove"): return
+        s.tiles[app]["rm"].set_sensitive(False)
+        def work():
+            out("flatpak", "uninstall", "--system", "-y", "--noninteractive", app, t=600); out("flatpak", "uninstall", "--system", "--unused", "-y", "--noninteractive", t=600); GLib.idle_add(lambda: (s.tiles[app]["rm"].set_sensitive(True), s.refresh()) and False)
+        threading.Thread(target=work, daemon=True).start()
+    def closing(s, *_):
+        if s.now and not s.ask("Stop installing?", f"{s.tiles[s.now]['name']} is still installing.", "Stop"): return True
+        if s.proc: s.proc.terminate()
+        Gtk.main_quit(); return False
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; app = a[1] if len(a) == 2 and a[0] == "--play" and a[1] in [g[0] for g in GAMES] else None
+    if "--list" in a: print("\n".join(g[0] for g in GAMES)); sys.exit()
+    if app and app in have(): play(app); sys.exit()
+    GLib.set_prgname("secondwind-games"); App(app); Gtk.main()
