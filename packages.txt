@@ -12,7 +12,7 @@ xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-amdgpu xserver-
 libgl1-mesa-dri mesa-vulkan-drivers intel-media-va-driver x11-xserver-utils xinit
 # --- desktop ---
 lightdm slick-greeter plymouth plymouth-theme-spinner plymouth-label
-xfce4-session xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-notifyd xfce4-terminal xfce4-screenshooter xfce4-taskmanager xfce4-appfinder light-locker
+xfce4-session xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-power-manager-plugins xfce4-notifyd xfce4-terminal xfce4-screenshooter xfce4-taskmanager xfce4-appfinder wmctrl light-locker gir1.2-lightdm-1
 thunar thunar-volman thunar-archive-plugin tumbler gvfs gvfs-backends gvfs-fuse udisks2 policykit-1-gnome dbus-user-session xdg-utils xdg-user-dirs xdg-user-dirs-gtk xdg-desktop-portal-gtk at-spi2-core gnome-keyring
 # --- look: icons, theme, fonts ---
 papirus-icon-theme orchis-gtk-theme gtk2-engines-murrine dmz-cursor-theme fonts-inter fonts-liberation2 fonts-dejavu-core fonts-noto-color-emoji fonts-jetbrains-mono librsvg2-common

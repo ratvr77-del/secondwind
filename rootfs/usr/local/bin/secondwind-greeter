@@ -1,0 +1,8 @@
+#!/bin/sh
+# If our own lock screen ever fails to start, fall back to the standard one so nobody is locked out.
+start=$(date +%s)
+/usr/bin/python3 /usr/share/secondwind/greeter.py
+rc=$?
+case $rc in 0|137|143) exit 0;; esac      # finished, or closed by the system
+[ $(( $(date +%s) - start )) -lt 60 ] && exec slick-greeter
+exit $rc

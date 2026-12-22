@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Second Wind look
+Comment=Brings the desktop up to the newest look once
+Exec=secondwind-look --upgrade
+Icon=secondwind
+Terminal=false
+OnlyShowIn=XFCE;
+NoDisplay=true

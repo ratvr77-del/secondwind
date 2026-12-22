@@ -46,6 +46,9 @@ On Ubuntu 24.04: `sudo ./build.sh`. The result is `out/secondwind.iso`.
 | Which apps are included | `packages.txt` |
 | Desktop, theme, panel, menu | `rootfs/etc/xdg/xfce4/` |
 | Wallpaper | `art/make-art.py` |
+| Icons | `art/make-icons.py` |
+| Panel layouts | `rootfs/usr/share/secondwind/layouts/` |
+| Lock and sign-in screen | `rootfs/usr/share/secondwind/greeter.py` |
 | Settings app | `rootfs/usr/local/bin/secondwind-settings` |
 | Live updater | `rootfs/usr/local/sbin/secondwind-live-update` |
 | Installer and USB-only files | `rootfs-live/` |

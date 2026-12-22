@@ -48,7 +48,7 @@ refresh_sessions(){
     d=$(loginctl show-session "$id" -p Display --value); home=$(getent passwd "$u" | cut -d: -f6)
     pid=$(pgrep -u "$uid" -x xfce4-session | head -1); [ -n "$pid" ] || continue   # ask the desktop itself where its message bus is
     bus=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)
-    timeout 60 runuser -u "$u" -- env HOME="$home" DISPLAY="${d:-:0}" XAUTHORITY="$home/.Xauthority" XDG_RUNTIME_DIR="/run/user/$uid" \
+    timeout 100 runuser -u "$u" -- env HOME="$home" DISPLAY="${d:-:0}" XAUTHORITY="$home/.Xauthority" XDG_RUNTIME_DIR="/run/user/$uid" \
       DBUS_SESSION_BUS_ADDRESS="${bus:-unix:path=/run/user/$uid/bus}" /usr/local/bin/secondwind-refresh "$1" >>"$LOG" 2>&1 </dev/null
   done; }
 apply_bundle(){

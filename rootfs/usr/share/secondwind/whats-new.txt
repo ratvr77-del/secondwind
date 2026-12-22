@@ -1,3 +1,10 @@
+# Version 1.0.3, December 2026
+A brand new icon set for apps, folders and settings
+New layout: a top bar with the clock, and a dock for your apps. Prefer the old one? Settings, Look, Layout
+New lock screen with a big clock and date
+The battery now shows in the panel, which was missing before
+Choose how soon the screen locks in Settings, Lock screen
+
 # Version 1.0.2, December 2026
 In VirtualBox, the screen can now fit the window
 Two new wallpapers: Forest and Ocean

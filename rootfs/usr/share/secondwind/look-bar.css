@@ -1,0 +1,7 @@
+/* Second Wind touches on top of the Orchis theme. Loaded through ~/.config/gtk-3.0/gtk.css, so updates can improve it. */
+.xfce4-panel.background{font-weight:600}
+.xfce4-panel.background button{border-radius:12px;transition:background .15s}
+.xfce4-panel.background button:hover{background:rgba(255,255,255,.16)}
+#whiskermenu-window frame>border{border:none}
+#whiskermenu-window entry{border-radius:12px;min-height:38px}
+#XfceNotifyWindow{border-radius:16px}

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Second Wind
+Comment=Lock and sign-in screen. Takes the place of slick-greeter, which stays as the backup.
+Exec=/usr/local/bin/secondwind-greeter
+Type=Application

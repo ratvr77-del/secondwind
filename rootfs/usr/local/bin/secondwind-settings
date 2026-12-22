@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Second Wind Settings. secondwind-settings [look|updates|devices|power|new|about]"""
+"""Second Wind Settings. secondwind-settings [look|lock|updates|devices|power|new|about]"""
 import gi, os, re, subprocess, sys, threading
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib, Gdk, GdkPixbuf
@@ -11,6 +11,8 @@ CSS = """.nav{background:linear-gradient(#0f5566,#072433)} .nav row{padding:11px
 .nav label{color:#fff;font-size:15px} .nav row:selected{background:rgba(255,255,255,.18)}
 .big{font-size:23px;font-weight:700} .head{font-size:15px;font-weight:700} .dim{opacity:.7}
 .card{background:alpha(currentColor,.06);border-radius:12px;padding:16px}
+.lockpic{background-image:url("file:///usr/share/backgrounds/secondwind.jpg");background-size:cover;background-position:center;border-radius:14px}
+.lockpic label{color:#fff;text-shadow:0 2px 10px rgba(0,20,35,.5)} .clock{font-size:62px;font-weight:700} .day{font-size:16px;font-weight:600}
 button.sw{min-width:30px;min-height:30px;border-radius:18px;padding:0;border:3px solid transparent;box-shadow:none}
 button.sw.on{border-color:@theme_fg_color} button.wall{padding:3px;border-radius:10px;border:3px solid transparent}
 button.wall.on{border-color:@theme_selected_bg_color}
@@ -51,7 +53,7 @@ class App(Gtk.Window):
         s.connect("destroy", Gtk.main_quit); box = Gtk.Box(); s.add(box)
         nav = cls(Gtk.ListBox(width_request=220), "nav"); box.pack_start(nav, 0, 0, 0)
         s.stack = Gtk.Stack(transition_type=1); box.pack_start(s.stack, 1, 1, 0)
-        items = [("look", "Look", "preferences-desktop-theme", s.look), ("updates", "Updates", "system-software-update", s.updates),
+        items = [("look", "Look", "preferences-desktop-theme", s.look), ("lock", "Lock screen", "system-lock-screen", s.lock), ("updates", "Updates", "system-software-update", s.updates),
                  ("devices", "Devices", "preferences-desktop-peripherals", s.devices), ("power", "Power and speed", "preferences-system-power", s.power),
                  ("new", "What's new", "preferences-desktop-notification-bell", s.new), ("about", "About", "help-about", s.about)]
         for k, t, i, f in items:
@@ -78,18 +80,20 @@ class App(Gtk.Window):
         for v, t in (("96", "Normal"), ("108", "Large"), ("120", "Larger"), ("144", "Largest")): size.append(v, t)
         size.set_active_id(xf("xsettings", "/Xft/DPI") or "96") or size.set_active_id("96")
         size.connect("changed", lambda w: xf("xsettings", "/Xft/DPI", w.get_active_id(), "int"))
-        pos = Gtk.ComboBoxText(); pos.append("p=8;x=640;y=780", "Bottom"); pos.append("p=6;x=640;y=20", "Top")
-        pos.set_active(1 if xf("xfce4-panel", "/panels/panel-1/position").startswith("p=6") else 0)
-        pos.connect("changed", lambda w: xf("xfce4-panel", "/panels/panel-1/position", w.get_active_id()))
+        pos = Gtk.ComboBoxText(); pos.append("dock", "Top bar and dock"); pos.append("bar", "One bar at the bottom")
+        pos.set_active_id("dock" if xf("xfce4-panel", "/panels/panel-2/size") else "bar")
+        pos.connect("changed", lambda w: spawn("secondwind-look " + w.get_active_id()))
+        hide = Gtk.Switch(active=xf("xfce4-panel", "/panels/panel-2/autohide-behavior") == "1")
+        hide.connect("notify::active", lambda w, _: xf("xfce4-panel", "/panels/panel-2/autohide-behavior", "1" if w.get_active() else "0", "uint"))
         return page("Look", card(row("Dark mode", "Easier on the eyes at night", sw), row("Color", "Buttons and switches", cb)),
                     card(lab("Wallpaper", "head"), fl, row("Use your own picture", None, btn("Choose", s.pick))),
-                    card(row("Text size", None, size), row("Panel", "Where the menu and open apps sit", pos)))
+                    card(row("Text size", None, size), row("Layout", "Where the menu, clock and apps sit", pos), row("Hide the dock behind windows", "It slides back when you move to the bottom edge", hide)))
     def theme(s, dark=None, col=None):
         if dark is not None: s.dark = dark
         if col is not None: s.col = col
         for b, c in s.sw: flag(b, c == s.col)
         n = "Orchis" + (f"-{s.col}" if s.col else "") + ("-Dark" if s.dark else "")
-        xf("xsettings", "/Net/ThemeName", n); xf("xfwm4", "/general/theme", n); xf("xsettings", "/Net/IconThemeName", "Papirus-Dark" if s.dark else "Papirus")
+        xf("xsettings", "/Net/ThemeName", n); xf("xfwm4", "/general/theme", n); xf("xsettings", "/Net/IconThemeName", "SecondWind-Dark" if s.dark else "SecondWind")
         run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-dark" if s.dark else "prefer-light")
     def wallprops(s): return [l for l in run("xfconf-query", "-c", "xfce4-desktop", "-l").split() if l.endswith("/last-image")]
     def wall(s, f):
@@ -101,6 +105,24 @@ class App(Gtk.Window):
         if d.run() == 1 and d.get_filename(): s.wall(d.get_filename())
         d.destroy()
 
+    # ---- lock screen
+    def lock(s):
+        P = "/xfce4-power-manager/"; pm = "xfce4-power-manager"; after = Gtk.ComboBoxText()
+        for v, t in (("1", "1 minute"), ("3", "3 minutes"), ("5", "5 minutes"), ("10", "10 minutes"), ("15", "15 minutes"), ("30", "30 minutes"), ("60", "1 hour"), ("0", "Never")): after.append(v, t)
+        after.set_active_id(xf(pm, P + "blank-on-ac") or "10") or after.set_active_id("10")
+        def change(w):
+            v = w.get_active_id()
+            for k in ("blank-on-ac", "blank-on-battery"): xf(pm, P + k, v, "int")
+            run("gsettings", "set", "apps.light-locker", "idle-hint", "false"); run("xset", "s", str(int(v) * 60))
+        after.connect("changed", change)
+        sl = Gtk.Switch(active=run("gsettings", "get", "apps.light-locker", "lock-on-suspend") != "false")
+        sl.connect("notify::active", lambda w, _: run("gsettings", "set", "apps.light-locker", "lock-on-suspend", "true" if w.get_active() else "false"))
+        now = GLib.DateTime.new_now_local(); big = cls(Gtk.Label(label=now.format("%-l:%M").strip()), "clock"); day = cls(Gtk.Label(label=now.format("%A, %B %-e").replace("  ", " ")), "day")
+        pic = cls(stackup(0, big, day), "lockpic"); pic.set_size_request(-1, 170); big.set_margin_top(26)
+        def tick(): n = GLib.DateTime.new_now_local(); big.set_text(n.format("%-l:%M").strip()); return True
+        GLib.timeout_add_seconds(5, tick)
+        return page("Lock screen", pic, card(row("Lock after", "When nobody touches the computer", after), row("Lock when it sleeps", "Ask for your password after closing the lid", sl),
+                    row("Lock it now", "Or press Ctrl+Alt+L any time", btn("Lock", lambda: spawn("light-locker-command -l")))))
     # ---- updates
     def updates(s):
         s.ver = lab("", "head"); s.info = lab("", "dim"); s.go = btn("Update now", s.apply, "suggested-action"); s.chk = btn("Check", s.check)

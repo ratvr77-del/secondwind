@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=SecondWind
+Comment=Second Wind icons
+Inherits=Papirus,hicolor
+Directories=scalable/all
+
+[scalable/all]
+Size=64
+MinSize=20
+MaxSize=512
+Type=Scalable
+Context=Applications
