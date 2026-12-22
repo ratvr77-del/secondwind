@@ -47,7 +47,7 @@ def upgrade():
     if old == "2":     # look 3 only adds the Games button, and only to a panel nobody has rearranged
         ids = lambda n: [x for x in q("xfce4-panel", "-p", f"/panels/panel-{n}/plugin-ids").split() if x.isdigit()]
         if ids(2) == [str(x) for x in range(110, 119)]: layout("dock")
-        elif not ids(2) and ids(1) == ["1"] + [str(x) for x in range(202, 215)]: layout("bar")
+        elif not ids(2) and ids(1) == ["1"] + [str(x) for x in range(202, 216)]: layout("bar")
         open(MARK, "w").write(NOW); return
     icons = q("xsettings", "-p", "/Net/IconThemeName")
     if icons in ("", "Papirus", "SecondWind"): put("xsettings", "/Net/IconThemeName", [("string", "SecondWind")], False)

@@ -10,7 +10,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q flatpak xvfb imagemagick dbus-x11 openbox python3-gi gir1.2-gtk-3.0 papirus-icon-theme fonts-inter
       - name: Connect to Flathub with our own updater
         run: |
-          sudo mkdir -p /usr/share/secondwind /etc/secondwind; sudo cp -r rootfs/usr/share/icons/. /usr/share/icons/; sudo cp rootfs/usr/local/bin/* /usr/local/bin/; sudo cp rootfs/usr/local/sbin/* /usr/local/sbin/; sudo chmod +x /usr/local/bin/* /usr/local/sbin/*
+          sudo mkdir -p /usr/share/secondwind /etc/secondwind; sudo cp -r rootfs/usr/share/icons/. /usr/share/icons/; sudo cp rootfs/usr/local/bin/* /usr/local/bin/; sudo cp rootfs/usr/local/sbin/* /usr/local/sbin/; sudo chmod +x /usr/local/bin/secondwind-* /usr/local/sbin/secondwind-*
           time sudo /usr/local/sbin/secondwind-live-update --store; flatpak remotes --system; sudo tail -5 /var/log/secondwind-update.log
       - name: Every game in the list exists
         run: |
