@@ -3,7 +3,7 @@
 secondwind-look --upgrade     bring an account up to the newest look, keeping anything its owner changed"""
 import os, subprocess, sys, time, xml.etree.ElementTree as ET
 LAY = "/usr/share/secondwind/layouts/"; H = os.path.expanduser("~"); CFG = os.environ.get("XDG_CONFIG_HOME", H + "/.config")
-MARK = CFG + "/secondwind-look"; NOW = "2"
+MARK = CFG + "/secondwind-look"; NOW = "3"
 def q(ch, *a): return subprocess.run(["xfconf-query", "-c", ch, *a], capture_output=True, text=True).stdout.strip()
 def put(ch, p, vals, array):
     a = ["-p", p, "-n"] + (["-a"] if array else [])
@@ -43,6 +43,12 @@ def css(name):
     os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w").write(line + "".join(old))
 def upgrade():
     if os.path.exists(MARK) and open(MARK).read().strip() == NOW: return
+    old = open(MARK).read().strip() if os.path.exists(MARK) else ""
+    if old == "2":     # look 3 only adds the Games button, and only to a panel nobody has rearranged
+        ids = lambda n: [x for x in q("xfce4-panel", "-p", f"/panels/panel-{n}/plugin-ids").splitlines() if x.strip().isdigit()]
+        if ids(2) == [str(x) for x in range(110, 119)]: layout("dock")
+        elif not ids(2) and ids(1) == ["1"] + [str(x) for x in range(202, 216)]: layout("bar")
+        open(MARK, "w").write(NOW); return
     icons = q("xsettings", "-p", "/Net/IconThemeName")
     if icons in ("", "Papirus", "SecondWind"): put("xsettings", "/Net/IconThemeName", [("string", "SecondWind")], False)
     elif icons == "Papirus-Dark": put("xsettings", "/Net/IconThemeName", [("string", "SecondWind-Dark")], False)

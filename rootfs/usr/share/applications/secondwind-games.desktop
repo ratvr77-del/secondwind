@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Games
+Comment=Install and play games
+Exec=secondwind-games
+Icon=secondwind-games
+Terminal=false
+Categories=Game;

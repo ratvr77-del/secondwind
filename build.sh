@@ -93,6 +93,9 @@ fc-cache -f; update-initramfs -u -k all
 apt-get clean; rm -rf /var/lib/apt/lists/* /var/cache/debconf/*-old /tmp/* /var/log/*.log
 : > /etc/machine-id; rm -f /var/lib/dbus/machine-id
 C
+# Connect the app store to Flathub. Without internet access this is skipped, and the laptop does it itself later.
+rm -f "$ROOT/etc/resolv.conf"; cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf"
+chroot "$ROOT" timeout 120 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "Flathub not reachable; skipped"
 cleanup; trap - EXIT
 rm -f "$ROOT/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$ROOT/etc/resolv.conf"
 chroot "$ROOT" dpkg-query -W -f '${source:Package} ${Version} (${Package})\n' | sort > "$OUT/package-list.txt"

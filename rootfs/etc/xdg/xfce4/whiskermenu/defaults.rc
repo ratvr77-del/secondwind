@@ -1,4 +1,4 @@
-favorites=org.gnome.Epiphany.desktop,thunar.desktop,libreoffice-writer.desktop,libreoffice-calc.desktop,io.github.celluloid_player.Celluloid.desktop,org.gnome.Software.desktop,secondwind-firefox.desktop,secondwind-settings.desktop
+favorites=org.gnome.Epiphany.desktop,thunar.desktop,libreoffice-writer.desktop,libreoffice-calc.desktop,io.github.celluloid_player.Celluloid.desktop,org.gnome.Software.desktop,secondwind-games.desktop,secondwind-roblox.desktop,secondwind-firefox.desktop,secondwind-settings.desktop
 button-icon=secondwind-menu
 show-button-title=false
 show-button-icon=true

@@ -11,7 +11,7 @@
 <property name="icon-size" type="uint" value="28"/>
 <property name="background-style" type="uint" value="1"/>
 <property name="background-rgba" type="array"><value type="double" value="0.027"/><value type="double" value="0.13"/><value type="double" value="0.18"/><value type="double" value="0.9"/></property>
-<property name="plugin-ids" type="array"><value type="int" value="1"/><value type="int" value="202"/><value type="int" value="203"/><value type="int" value="204"/><value type="int" value="205"/><value type="int" value="206"/><value type="int" value="207"/><value type="int" value="208"/><value type="int" value="209"/><value type="int" value="210"/><value type="int" value="211"/><value type="int" value="212"/><value type="int" value="213"/><value type="int" value="214"/><value type="int" value="215"/></property></property></property>
+<property name="plugin-ids" type="array"><value type="int" value="1"/><value type="int" value="202"/><value type="int" value="203"/><value type="int" value="204"/><value type="int" value="205"/><value type="int" value="220"/><value type="int" value="206"/><value type="int" value="207"/><value type="int" value="208"/><value type="int" value="209"/><value type="int" value="210"/><value type="int" value="211"/><value type="int" value="212"/><value type="int" value="213"/><value type="int" value="214"/><value type="int" value="215"/></property></property></property>
 <property name="plugins" type="empty">
 <property name="plugin-1" type="string" value="whiskermenu"/>
 <property name="plugin-202" type="string" value="launcher">
@@ -50,5 +50,7 @@
 <property name="digital-time-font" type="string" value="Inter Semi-Bold 10"/>
 <property name="digital-date-font" type="string" value="Inter 9"/></property>
 <property name="plugin-215" type="string" value="separator">
-<property name="style" type="uint" value="0"/></property></property>
+<property name="style" type="uint" value="0"/></property>
+<property name="plugin-220" type="string" value="launcher">
+<property name="items" type="array"><value type="string" value="secondwind-games.desktop"/></property></property></property>
 </channel>
