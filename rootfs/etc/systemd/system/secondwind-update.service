@@ -4,6 +4,8 @@ Wants=network-online.target
 After=network-online.target
 [Service]
 Type=oneshot
+# Only the updater itself ends with this job. Without this, a panel restarted during an update was closed again.
+KillMode=process
 Nice=15
 IOSchedulingClass=idle
 ExecStart=/usr/local/sbin/secondwind-live-update --timer

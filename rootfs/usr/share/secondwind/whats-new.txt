@@ -1,3 +1,7 @@
+# Version 1.0.5, December 2026
+Fixed: the top bar and dock could disappear after an update installed itself
+The dock now stays on screen. To hide it behind windows, use Settings, Look
+
 # Version 1.0.4, December 2026
 New Games app: install and play from one place, with a button in the dock
 Roblox, through Sober, a free app that is not made by Roblox

@@ -43,14 +43,12 @@ place(){ mkdir -p "$(dirname "/$2")" && cp -p "$1" "/$2.sw-new" && chown 0:0 "/$
 refresh_sessions(){
   gtk-update-icon-cache -f -q /usr/share/icons/hicolor; update-desktop-database -q 2>/dev/null
   systemctl daemon-reload; sysctl -q --system >/dev/null 2>&1
-  local id uid u home d pid bus
+  local id uid u pid E
   loginctl list-sessions --no-legend 2>/dev/null | while read -r id uid u _; do
     [ "$(loginctl show-session "$id" -p Type --value)" = x11 ] && [ "$(loginctl show-session "$id" -p Class --value)" = user ] || continue
-    d=$(loginctl show-session "$id" -p Display --value); home=$(getent passwd "$u" | cut -d: -f6)
-    pid=$(pgrep -u "$uid" -x xfce4-session | head -1); [ -n "$pid" ] || continue   # ask the desktop itself where its message bus is
-    bus=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)
-    timeout 100 runuser -u "$u" -- env HOME="$home" DISPLAY="${d:-:0}" XAUTHORITY="$home/.Xauthority" XDG_RUNTIME_DIR="/run/user/$uid" \
-      DBUS_SESSION_BUS_ADDRESS="${bus:-unix:path=/run/user/$uid/bus}" /usr/local/bin/secondwind-refresh "$1" >>"$LOG" 2>&1 </dev/null
+    pid=$(pgrep -u "$uid" -x xfce4-session | head -1); [ -n "$pid" ] || continue
+    mapfile -d '' -t E < "/proc/$pid/environ"      # work with exactly the settings the desktop itself runs with
+    timeout 150 runuser -u "$u" -- env -i "${E[@]}" /usr/local/bin/secondwind-refresh "$1" >>"$LOG" 2>&1 </dev/null
   done; }
 apply_bundle(){
   say "Downloading Second Wind $NEW"

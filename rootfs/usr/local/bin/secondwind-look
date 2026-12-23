@@ -1,9 +1,10 @@
 #!/usr/bin/python3
 """secondwind-look dock|bar   switch the panel layout
+secondwind-look --panel       bring the panel back if it is missing
 secondwind-look --upgrade     bring an account up to the newest look, keeping anything its owner changed"""
 import os, subprocess, sys, time, xml.etree.ElementTree as ET
 LAY = "/usr/share/secondwind/layouts/"; H = os.path.expanduser("~"); CFG = os.environ.get("XDG_CONFIG_HOME", H + "/.config")
-MARK = CFG + "/secondwind-look"; NOW = "3"
+MARK = CFG + "/secondwind-look"; NOW = "4"
 def q(ch, *a): return subprocess.run(["xfconf-query", "-c", ch, *a], capture_output=True, text=True).stdout.strip()
 def put(ch, p, vals, array):
     a = ["-p", p, "-n"] + (["-a"] if array else [])
@@ -16,6 +17,17 @@ def load(e, ch, path):
         elif p.get("value") is not None: put(ch, me, [(p.get("type"), p.get("value"))], False)
         load(p, ch, me)
 def alive(): return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "xfce4-panel"], capture_output=True).returncode == 0
+def start_panel():
+    """Start the panel as part of the signed-in session, never as part of whatever job called us."""
+    env = [f"--setenv={k}={v}" for k, v in os.environ.items() if "\n" not in v and k.isidentifier()]
+    if subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--slice=session.slice", *env, "xfce4-panel"], capture_output=True).returncode:
+        subprocess.Popen(["xfce4-panel"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def ensure_panel(wait):
+    """The panel must always be there. Give it time to appear by itself, then start it."""
+    for _ in range(wait * 2):
+        if alive(): return
+        time.sleep(.5)
+    start_panel()
 def layout(name):
     css(name); running = alive()
     if running:
@@ -27,7 +39,7 @@ def layout(name):
     load(ET.parse(LAY + name + ".xml").getroot(), "xfce4-panel", "")
     if running:
         time.sleep(1)                # the session may bring it back by itself
-        if not alive(): subprocess.Popen(["xfce4-panel"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if not alive(): start_panel()
         if name == "dock": time.sleep(3); nudge()
 def nudge():
     """Bring windows out from under the new top bar, so their buttons can be reached."""
@@ -44,6 +56,9 @@ def css(name):
 def upgrade():
     if os.path.exists(MARK) and open(MARK).read().strip() == NOW: return
     old = open(MARK).read().strip() if os.path.exists(MARK) else ""
+    if old == "3":     # look 4 keeps the dock on screen instead of hiding it behind windows
+        if q("xfce4-panel", "-p", "/panels/panel-2/autohide-behavior") == "1": put("xfce4-panel", "/panels/panel-2/autohide-behavior", [("uint", "0")], False)
+        open(MARK, "w").write(NOW); return
     if old == "2":     # look 3 only adds the Games button, and only to a panel nobody has rearranged
         ids = lambda n: [x for x in q("xfce4-panel", "-p", f"/panels/panel-{n}/plugin-ids").splitlines() if x.strip().isdigit()]
         if ids(2) == [str(x) for x in range(110, 119)]: layout("dock")
@@ -63,5 +78,8 @@ def upgrade():
 if __name__ == "__main__":
     a = sys.argv[1] if len(sys.argv) > 1 else ""
     if a in ("dock", "bar"): layout(a)
-    elif a == "--upgrade": upgrade()
+    elif a == "--upgrade":
+        try: upgrade()
+        finally: ensure_panel(20)
+    elif a == "--panel": ensure_panel(3)
     else: print(__doc__); sys.exit(1)

@@ -1,9 +1,11 @@
 #!/bin/bash
 # Runs inside the signed-in session after a live update: reloads the panel and desktop, leaves open apps alone.
+S=$(pgrep -u "$UID" -x xfce4-session | head -1)      # borrow the desktop's own environment, so apps opened later behave normally
+[ -n "$S" ] && while IFS= read -r -d '' e; do export "$e"; done < "/proc/$S/environ"
 export PATH=/usr/local/bin:/usr/bin:/bin   # the updater starts this with a shorter list
-timeout 45 secondwind-look --upgrade
+timeout 90 secondwind-look --upgrade
 timeout 12 xfdesktop --reload
 if pgrep -u "$UID" -x xfce4-panel >/dev/null; then timeout 12 xfce4-panel -r; fi
-sleep 3; pgrep -u "$UID" -x xfce4-panel >/dev/null || setsid xfce4-panel >/dev/null 2>&1 &
+timeout 30 secondwind-look --panel
 sleep 2; gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
   --method org.freedesktop.Notifications.Notify "Second Wind" 0 secondwind "Updated" "${1:-Your system was updated.}" '[]' '{}' 8000 >/dev/null
